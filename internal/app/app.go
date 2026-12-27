@@ -153,13 +153,7 @@ func (e *engine) step() {
 	mode := core.Resolve(phase, kind, platform.Locked(), policy)
 	if mode != e.mode {
 		log.Printf("모드: %v (시간대 %v)", mode, phase)
-		if mode == core.Block && e.saver != nil && !e.saver.manual {
-			e.stopSaver()
-		}
-		if mode == core.Allow {
-			e.allowed = time.Now()
-		}
-		e.mode = mode
+		e.enter(mode)
 	}
 	if want := mode == core.Block; want != e.awake {
 		err := platform.SetAwake(want)
@@ -177,6 +171,17 @@ func (e *engine) step() {
 		}
 	}
 	e.show(now, phase, kind, policy)
+}
+
+// enter는 모드가 바뀌는 순간에 할 일이다.
+func (e *engine) enter(mode core.Mode) {
+	if mode == core.Block && e.saver != nil && !e.saver.manual {
+		e.stopSaver()
+	}
+	if mode == core.Allow {
+		e.allowed = time.Now()
+	}
+	e.mode = mode
 }
 
 // reload는 설정 창(다른 프로세스)이 저장한 내용을 받아들인다.
