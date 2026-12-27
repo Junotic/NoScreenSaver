@@ -1,0 +1,45 @@
+name: build
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, name: windows, out: NoScreenSaver.exe, ld: "-H windowsgui" }
+          - { os: macos-latest, name: macos-arm64, out: noscreensaver }
+          - { os: ubuntu-latest, name: linux-amd64, out: noscreensaver, cgo: "0" }
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+      - run: test -z "$(gofmt -l .)"
+      - run: go vet ./...
+      - run: go test ./...
+      - run: go build -trimpath -ldflags "-s -w ${{ matrix.ld }}" -o "dist/${{ matrix.out }}" .
+        env:
+          CGO_ENABLED: ${{ matrix.cgo || '1' }}
+      - run: cp THIRD_PARTY_LICENSES.txt dist/
+      - name: 실행 확인 (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          command -v xvfb-run || { sudo apt-get update -q; sudo apt-get install -yq xvfb; }
+          xvfb-run -a dist/noscreensaver --selftest
+          xvfb-run -a dist/noscreensaver --saver --limit=3s
+      - name: 실행 확인 (macOS)
+        if: runner.os == 'macOS'
+        run: dist/noscreensaver --selftest
+      - uses: actions/upload-artifact@v4
+        with:
+          name: noscreensaver-${{ matrix.name }}
+          path: dist/
