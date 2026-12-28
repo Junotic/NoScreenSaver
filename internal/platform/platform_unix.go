@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"syscall"
+	"time"
 )
 
 var lockFile *os.File // 프로세스가 끝날 때까지 열어 둔다
@@ -29,7 +30,10 @@ func SingleInstance() bool {
 func PolicyManaged() bool   { return false }
 func SuspendOSSaver() error { return nil } // 화면 유지 요청이 OS 보호기까지 막는다
 func RestoreOSSaver() error { return nil }
-func SecureSaver() bool     { return false }
+
+// 시스템 설정을 읽는 방법이 데스크톱마다 달라 모른다고 답한다.
+func DisplayOff() (time.Duration, bool) { return 0, false }
+func OSSaver() (on, known bool)         { return false, false }
 
 func writeOrRemove(path, body string, on bool) error {
 	if !on {

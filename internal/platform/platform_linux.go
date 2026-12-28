@@ -7,19 +7,15 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
-	"time"
 
 	"github.com/godbus/dbus/v5"
 	"github.com/jezek/xgb"
 	"github.com/jezek/xgb/screensaver"
-	"github.com/jezek/xgb/xproto"
 )
 
 const (
-	CanLock   = true
-	DuckSaver = true
-	appName   = "NoScreenSaver"
-	reason    = "업무시간이라 화면을 켜 둡니다"
+	appName = "NoScreenSaver"
+	reason  = "업무시간이라 화면을 켜 둡니다"
 )
 
 func Init() {}
@@ -76,24 +72,6 @@ func SetAwake(on bool) error {
 	return nil
 }
 
-func Idle() (time.Duration, bool) {
-	if bus, err := dbus.SessionBus(); err == nil {
-		var ms uint64
-		o := bus.Object("org.gnome.Mutter.IdleMonitor", "/org/gnome/Mutter/IdleMonitor/Core")
-		if o.Call("org.gnome.Mutter.IdleMonitor.GetIdletime", dbus.FlagNoAutoStart).Store(&ms) == nil {
-			return time.Duration(ms) * time.Millisecond, true
-		}
-	}
-	// Wayland에서 X11 값은 X11 창에 들어온 입력만 세므로 믿을 수 없다.
-	if c := x11(); c != nil && !wayland() {
-		root := xproto.Setup(c).DefaultScreen(c).Root
-		if r, err := screensaver.QueryInfo(c, xproto.Drawable(root)).Reply(); err == nil {
-			return time.Duration(r.MsSinceUserInput) * time.Millisecond, true
-		}
-	}
-	return 0, false
-}
-
 func Locked() bool {
 	bus, err := dbus.SystemBus()
 	if err != nil {
@@ -107,29 +85,6 @@ func Locked() bool {
 	locked, _ := v.Value().(bool)
 	return locked
 }
-
-func Busy() bool {
-	bus, err := dbus.SessionBus()
-	if err != nil {
-		return false
-	}
-	var inhibited bool
-	err = bus.Object("org.gnome.SessionManager", "/org/gnome/SessionManager").
-		Call("org.gnome.SessionManager.IsInhibited", dbus.FlagNoAutoStart, uint32(8)).Store(&inhibited)
-	return err == nil && inhibited
-}
-
-func Lock() error { return exec.Command("loginctl", "lock-session").Run() }
-
-func DisplayOff() time.Duration { return 0 }
-
-func SystemSavers() []string { return nil }
-
-func SystemSaverCmd(name string) (*exec.Cmd, error) {
-	return nil, errors.New("지원하지 않는 화면보호기입니다: " + name)
-}
-
-func StopSystemSaver(c *exec.Cmd) { _ = c.Process.Kill() }
 
 func autoStartPath() string {
 	d, err := os.UserConfigDir()

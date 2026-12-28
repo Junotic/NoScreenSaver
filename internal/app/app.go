@@ -18,34 +18,20 @@ import (
 
 const tick = 2 * time.Second
 
-type saverRun struct {
-	cmd     *exec.Cmd
-	done    chan error
-	started time.Time
-	manual  bool // 사용자가 직접 시작: 업무시간에도 끄지 않는다
-	system  bool // OS 보호기
-	lock    bool
-}
-
 type engine struct {
-	clock    func() time.Time
-	set      core.Settings
-	setMod   time.Time
-	over     core.Override
-	mode     core.Mode
-	awake    bool
-	allowed  time.Time // Allow가 시작된 때. 유휴 시간은 여기서부터 센다
-	lastTick time.Time
-	saver    *saverRun
-	retry    time.Time // 보호기가 바로 죽으면 이때까지 다시 시도하지 않는다
-	problem  string
-	face     string // 지금 보이는 아이콘과 문구. 달라질 때만 바꾼다
+	clock   func() time.Time
+	set     core.Settings
+	setMod  time.Time
+	over    core.Override
+	keep    bool // 화면을 켜 두는 중
+	problem string
+	face    string // 지금 보이는 아이콘과 문구. 달라질 때만 바꾼다
 
-	status, auto, hour, holiday, start, settings, login, quit *systray.MenuItem
+	status, auto, hour, holiday, settings, login, quit *systray.MenuItem
 }
 
 func Run(clock func() time.Time) {
-	e := &engine{clock: clock, set: core.Defaults(), mode: -1}
+	e := &engine{clock: clock, set: core.Defaults()}
 	stop, stopped := make(chan struct{}), make(chan struct{})
 	systray.Run(func() {
 		e.menu()
@@ -67,7 +53,6 @@ func (e *engine) menu() {
 	e.hour = systray.AddMenuItemCheckbox("한 시간 특근 (화면 유지)", "", false)
 	e.holiday = systray.AddMenuItemCheckbox("오늘은 오리 휴무", "", false)
 	systray.AddSeparator()
-	e.start = systray.AddMenuItem("지금 화면보호기 시작", "")
 	e.settings = systray.AddMenuItem("근무표 설정...", "")
 	e.login = systray.AddMenuItemCheckbox("컴퓨터를 켜면 자동 실행", "", platform.AutoStart())
 	systray.AddSeparator()
@@ -75,17 +60,7 @@ func (e *engine) menu() {
 }
 
 func (e *engine) loop(stop <-chan struct{}) {
-	if err := platform.SuspendOSSaver(); err != nil && !platform.PolicyManaged() {
-		log.Println("OS 화면보호기 중지 실패:", err)
-	}
-	if _, err := os.Stat(platform.SettingsPath()); os.IsNotExist(err) && platform.SecureSaver() {
-		// 잠금이 걸리는 화면보호기를 쓰던 사람의 보안 수준을 낮추지 않는다.
-		s := core.Defaults()
-		s.LockOnResume = true
-		if err := core.Save(platform.SettingsPath(), s); err != nil {
-			log.Println(err)
-		}
-	}
+	restore() // 지난번에 비정상 종료했다면 꺼 둔 화면보호기부터 되돌린다
 	click := make(chan struct{}, 1)
 	systray.SetOnTapped(func() {
 		select {
@@ -95,31 +70,23 @@ func (e *engine) loop(stop <-chan struct{}) {
 	})
 	t := time.NewTicker(tick)
 	defer t.Stop()
-	defer e.shutdown()
+	defer e.release()
 	for {
 		e.step()
-		var done chan error
-		if e.saver != nil {
-			done = e.saver.done
-		}
 		select {
 		case <-stop:
 			return
 		case <-t.C:
-		case err := <-done:
-			e.saverEnded(err)
 		case <-click:
 			e.openSettings()
 		case <-e.settings.ClickedCh:
 			e.openSettings()
 		case <-e.auto.ClickedCh:
-			e.override(core.Auto, time.Time{})
+			e.over = core.Override{}
 		case <-e.hour.ClickedCh:
-			e.override(core.Awake, e.clock().Add(time.Hour))
+			e.over = core.Override{Kind: core.Awake, Until: e.clock().Add(time.Hour)}
 		case <-e.holiday.ClickedCh:
-			e.override(core.Holiday, core.Midnight(e.clock()))
-		case <-e.start.ClickedCh:
-			e.startSaver(true)
+			e.over = core.Override{Kind: core.Holiday, Until: core.Midnight(e.clock())}
 		case <-e.login.ClickedCh:
 			if err := platform.SetAutoStart(!platform.AutoStart()); err != nil {
 				log.Println("자동 실행 설정 실패:", err)
@@ -130,58 +97,62 @@ func (e *engine) loop(stop <-chan struct{}) {
 	}
 }
 
-func (e *engine) override(k core.OverrideKind, until time.Time) {
-	e.over = core.Override{Kind: k, Until: until}
-}
-
+// step은 매번 현재 시각으로 다시 판정한다. 그래서 절전 복귀나 시각 변경에도 저절로 맞춰진다.
 func (e *engine) step() {
 	e.reload()
 	now := e.clock()
-	// 절전에서 깨어났거나 시각이 바뀌었으면 자리 비움을 처음부터 다시 센다.
-	// Round(0)으로 단조 시계를 떼어 절전 중에 흐른 시간도 보이게 한다.
-	wall := time.Now().Round(0)
-	if gap := wall.Sub(e.lastTick); gap > 30*time.Second || gap < -time.Second {
-		e.allowed = time.Now()
-	}
-	e.lastTick = wall
-
 	phase, kind := core.PhaseAt(now, e.set), e.over.At(now)
 	if kind == core.Auto {
 		e.over = core.Override{}
 	}
 	policy := platform.PolicyManaged()
-	mode := core.Resolve(phase, kind, platform.Locked(), policy)
-	if mode != e.mode {
-		log.Printf("모드: %v (시간대 %v)", mode, phase)
-		e.enter(mode)
-	}
-	if want := mode == core.Block; want != e.awake {
-		err := platform.SetAwake(want)
-		e.awake = want && err == nil
-		if err != nil && e.problem == "" {
-			log.Println("화면 유지 실패:", err)
-			e.problem = err.Error()
-		} else if err == nil {
-			e.problem = ""
-		}
-	}
-	if e.saver == nil && mode == core.Allow && time.Now().After(e.retry) {
-		if idle, ok := platform.Idle(); ok && core.ShouldStart(mode, idle, time.Since(e.allowed), e.set.IdleMinutes, false) && !platform.Busy() {
-			e.startSaver(false)
-		}
+	if core.KeepOn(phase, kind, platform.Locked(), policy) {
+		e.hold(phase)
+	} else if e.keep || e.problem != "" {
+		e.release()
 	}
 	e.show(now, phase, kind, policy)
 }
 
-// enter는 모드가 바뀌는 순간에 할 일이다.
-func (e *engine) enter(mode core.Mode) {
-	if mode == core.Block && e.saver != nil && !e.saver.manual {
-		e.stopSaver()
+func (e *engine) hold(phase core.Phase) {
+	// 업무 중에 누가 화면보호기를 새로 켜도 멈추도록 매번 확인한다.
+	if err := platform.SuspendOSSaver(); err != nil {
+		e.fail(err)
 	}
-	if mode == core.Allow {
-		e.allowed = time.Now()
+	if e.keep {
+		return
 	}
-	e.mode = mode
+	if err := platform.SetAwake(true); err != nil {
+		e.fail(err)
+		return
+	}
+	e.keep, e.problem = true, ""
+	log.Printf("화면 유지 시작 (시간대 %v)", phase)
+}
+
+func (e *engine) fail(err error) {
+	if e.problem == "" {
+		log.Println("화면 유지 실패:", err)
+		e.problem = err.Error()
+	}
+}
+
+// release는 모든 것을 시스템 설정으로 되돌린다.
+func (e *engine) release() {
+	if e.keep {
+		if err := platform.SetAwake(false); err != nil {
+			log.Println("화면 유지 해제 실패:", err)
+		}
+		log.Println("화면 유지 끝, 시스템 설정을 따름")
+	}
+	restore()
+	e.keep, e.problem = false, ""
+}
+
+func restore() {
+	if err := platform.RestoreOSSaver(); err != nil {
+		log.Println("화면보호기 복원 실패:", err)
+	}
 }
 
 // reload는 설정 창(다른 프로세스)이 저장한 내용을 받아들인다.
@@ -196,88 +167,6 @@ func (e *engine) reload() {
 		log.Println(err)
 	}
 	e.set = s
-}
-
-func (e *engine) startSaver(manual bool) {
-	if e.saver != nil {
-		return
-	}
-	cmd, system, err := SaverCommand(e.set, core.PhaseAt(e.clock(), e.set) == core.Lunch)
-	if err == nil {
-		err = cmd.Start()
-	}
-	if err != nil {
-		log.Println("화면보호기 시작 실패:", err)
-		e.retry = time.Now().Add(5 * time.Minute)
-		return
-	}
-	log.Println("화면보호기 시작")
-	r := &saverRun{cmd: cmd, done: make(chan error, 1), started: time.Now(), manual: manual, system: system, lock: e.set.LockOnResume && platform.CanLock}
-	go func() { r.done <- cmd.Wait() }()
-	e.saver = r
-}
-
-// SaverCommand는 설정에 맞는 화면보호기 실행 명령을 만든다.
-func SaverCommand(s core.Settings, lunch bool) (cmd *exec.Cmd, system bool, err error) {
-	if s.Saver != core.SaverDuck || !platform.DuckSaver {
-		cmd, err = platform.SystemSaverCmd(s.Saver)
-		return cmd, true, err
-	}
-	exe, err := os.Executable()
-	if err != nil {
-		return nil, false, err
-	}
-	args := []string{"--saver"}
-	if lunch {
-		args = append(args, "--lunch")
-	}
-	if s.LockOnResume {
-		args = append(args, "--lock")
-	}
-	return exec.Command(exe, args...), false, nil
-}
-
-func (e *engine) saverEnded(err error) {
-	r := e.saver
-	e.saver = nil
-	e.allowed = time.Now()
-	log.Println("화면보호기 끝", err)
-	if err != nil && time.Since(r.started) < 3*time.Second {
-		e.retry = time.Now().Add(5 * time.Minute)
-		return
-	}
-	if r.system && r.lock { // 내장 보호기는 창을 닫기 전에 스스로 잠근다
-		if err := platform.Lock(); err != nil {
-			log.Println("잠금 실패:", err)
-		}
-	}
-}
-
-func (e *engine) stopSaver() {
-	r := e.saver
-	e.saver = nil
-	if r.lock {
-		if err := platform.Lock(); err != nil {
-			log.Println("잠금 실패:", err)
-		}
-	}
-	if r.system {
-		platform.StopSystemSaver(r.cmd)
-	} else {
-		_ = r.cmd.Process.Kill()
-	}
-	<-r.done
-	log.Println("업무시간이라 화면보호기를 닫음")
-}
-
-func (e *engine) shutdown() {
-	if e.saver != nil {
-		e.stopSaver()
-	}
-	_ = platform.SetAwake(false)
-	if err := platform.RestoreOSSaver(); err != nil {
-		log.Println("OS 화면보호기 복원 실패:", err)
-	}
 }
 
 func (e *engine) openSettings() {
@@ -315,10 +204,9 @@ func (e *engine) show(now time.Time, phase core.Phase, kind core.OverrideKind, p
 		sprite = map[core.Phase]art.Sprite{core.Work: art.Helmet, core.Lunch: art.Spoon, core.OffHours: art.Tub}[phase]
 		until, _ = core.NextChange(now, e.set)
 	}
-	if core.Resolve(phase, kind, false, false) == core.Block {
+	action = "시스템 설정대로"
+	if core.KeepOn(phase, kind, false, false) {
 		action = "화면 유지"
-	} else {
-		action = "자리 비우면 화면보호기"
 	}
 	if !until.IsZero() {
 		if until.YearDay() != now.YearDay() {

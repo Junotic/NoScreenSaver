@@ -3,7 +3,6 @@ package platform
 import (
 	"errors"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"time"
@@ -13,33 +12,23 @@ import (
 	"golang.org/x/sys/windows/registry"
 )
 
-const (
-	CanLock   = true
-	DuckSaver = true
-	reason    = "업무시간이라 화면을 켜 둡니다 (NoScreenSaver)"
-)
+const reason = "업무시간이라 화면을 켜 둡니다 (NoScreenSaver)"
 
 var (
 	user32   = windows.NewLazySystemDLL("user32.dll")
 	kernel32 = windows.NewLazySystemDLL("kernel32.dll")
 	powrprof = windows.NewLazySystemDLL("powrprof.dll")
-	shell32  = windows.NewLazySystemDLL("shell32.dll")
 	wtsapi32 = windows.NewLazySystemDLL("wtsapi32.dll")
 
 	pSetDpi       = user32.NewProc("SetProcessDpiAwarenessContext")
-	pLastInput    = user32.NewProc("GetLastInputInfo")
-	pLock         = user32.NewProc("LockWorkStation")
 	pSPI          = user32.NewProc("SystemParametersInfoW")
-	pTick         = kernel32.NewProc("GetTickCount")
 	pPowerCreate  = kernel32.NewProc("PowerCreateRequest")
 	pPowerSet     = kernel32.NewProc("PowerSetRequest")
 	pPowerClear   = kernel32.NewProc("PowerClearRequest")
 	pPowerStatus  = kernel32.NewProc("GetSystemPowerStatus")
-	pPowerInfo    = powrprof.NewProc("CallNtPowerInformation")
 	pActiveScheme = powrprof.NewProc("PowerGetActiveScheme")
 	pReadAC       = powrprof.NewProc("PowerReadACValueIndex")
 	pReadDC       = powrprof.NewProc("PowerReadDCValueIndex")
-	pNotifyState  = shell32.NewProc("SHQueryUserNotificationState")
 	pWTSQuery     = wtsapi32.NewProc("WTSQuerySessionInformationW")
 	pWTSFree      = wtsapi32.NewProc("WTSFreeMemory")
 )
@@ -83,16 +72,6 @@ func SetAwake(on bool) error {
 	return nil
 }
 
-func Idle() (time.Duration, bool) {
-	li := struct{ size, time uint32 }{size: 8}
-	if ok, _, _ := pLastInput.Call(uintptr(unsafe.Pointer(&li))); ok == 0 {
-		return 0, false
-	}
-	now, _, _ := pTick.Call()
-	// 32비트 뺄셈이라 약 49.7일마다 도는 카운터도 문제없다.
-	return time.Duration(uint32(now)-li.time) * time.Millisecond, true
-}
-
 func Locked() bool {
 	const currentSession, sessionInfoEx = 0xFFFFFFFF, 25
 	var buf *struct { // WTSINFOEXW 앞부분
@@ -106,17 +85,6 @@ func Locked() bool {
 	}
 	defer pWTSFree.Call(uintptr(unsafe.Pointer(buf)))
 	return n >= 20 && (buf.state != 0 || buf.flags == 0) // 0: WTSActive, 0: LOCK
-}
-
-func Busy() bool {
-	var es uint32
-	const systemExecutionState, displayRequired = 16, 2
-	if r, _, _ := pPowerInfo.Call(systemExecutionState, 0, 0, uintptr(unsafe.Pointer(&es)), 4); r == 0 && es&displayRequired != 0 {
-		return true
-	}
-	var st int32
-	r, _, _ := pNotifyState.Call(uintptr(unsafe.Pointer(&st)))
-	return r == 0 && st >= 2 && st <= 4 // 전체 화면, D3D 전체 화면, 발표 모드
 }
 
 func PolicyManaged() bool {
@@ -133,19 +101,13 @@ func PolicyManaged() bool {
 	return false
 }
 
-func Lock() error {
-	if ok, _, e := pLock.Call(); ok == 0 {
-		return e
-	}
-	return nil
-}
-
-func DisplayOff() time.Duration {
+// DisplayOff는 지금 전원(콘센트, 배터리)에 적용되는 디스플레이 끄기 시간이다. 0은 끄지 않음.
+func DisplayOff() (time.Duration, bool) {
 	video := windows.GUID{Data1: 0x7516b95f, Data2: 0xf776, Data3: 0x4464, Data4: [8]byte{0x8c, 0x53, 0x06, 0x16, 0x7f, 0x40, 0xcc, 0x99}}
 	idle := windows.GUID{Data1: 0x3c0bc021, Data2: 0xc8a8, Data3: 0x4e07, Data4: [8]byte{0xa9, 0x73, 0x6b, 0x14, 0xcb, 0xcb, 0x2b, 0x7e}}
 	var scheme *windows.GUID
 	if r, _, _ := pActiveScheme.Call(0, uintptr(unsafe.Pointer(&scheme))); r != 0 {
-		return 0
+		return 0, false
 	}
 	defer windows.LocalFree(windows.Handle(unsafe.Pointer(scheme)))
 	var ps [12]byte
@@ -155,17 +117,29 @@ func DisplayOff() time.Duration {
 	}
 	var sec uint32
 	if r, _, _ := read.Call(0, uintptr(unsafe.Pointer(scheme)), uintptr(unsafe.Pointer(&video)), uintptr(unsafe.Pointer(&idle)), uintptr(unsafe.Pointer(&sec))); r != 0 {
-		return 0
+		return 0, false
 	}
-	return time.Duration(sec) * time.Second
+	return time.Duration(sec) * time.Second, true
+}
+
+// OSSaver는 Windows에 화면보호기가 설정되어 있는지 알려 준다.
+func OSSaver() (on, known bool) {
+	k, err := registry.OpenKey(registry.CURRENT_USER, `Control Panel\Desktop`, registry.QUERY_VALUE)
+	if err != nil {
+		return false, false
+	}
+	defer k.Close()
+	active, _, _ := k.GetStringValue("ScreenSaveActive")
+	exe, _, _ := k.GetStringValue("SCRNSAVE.EXE")
+	return active == "1" && exe != "", true
 }
 
 const spiGetSaver, spiSetSaver = 0x10, 0x11
 
 func marker() string { return filepath.Join(Dir(), "restore-windows-saver") }
 
-// SuspendOSSaver는 Windows 화면보호기를 이번 로그인 동안만 끈다. 사용자 설정에는 저장하지 않는다.
-// 끄기 전에 표시 파일을 남겨 두므로 비정상 종료해도 다음 종료 때 되돌릴 수 있다.
+// SuspendOSSaver는 Windows 화면보호기를 잠시 끈다. 사용자 설정(레지스트리)은 그대로 둔다.
+// 끄기 전에 표시 파일을 남기므로 비정상 종료해도 다음 실행 때 되돌린다. 이미 꺼져 있으면 아무것도 하지 않는다.
 func SuspendOSSaver() error {
 	var active uint32
 	if ok, _, e := pSPI.Call(spiGetSaver, 0, uintptr(unsafe.Pointer(&active)), 0); ok == 0 {
@@ -195,43 +169,6 @@ func RestoreOSSaver() error {
 	}
 	return os.Remove(marker())
 }
-
-// SecureSaver는 사용자가 "다시 시작할 때 로그온 화면 표시"를 켜 두었는지 본다.
-func SecureSaver() bool {
-	k, err := registry.OpenKey(registry.CURRENT_USER, `Control Panel\Desktop`, registry.QUERY_VALUE)
-	if err != nil {
-		return false
-	}
-	defer k.Close()
-	v, _, _ := k.GetStringValue("ScreenSaverIsSecure")
-	exe, _, _ := k.GetStringValue("SCRNSAVE.EXE")
-	return v == "1" && exe != ""
-}
-
-func SystemSavers() []string {
-	dir, err := windows.GetSystemDirectory()
-	if err != nil {
-		return nil
-	}
-	list, _ := filepath.Glob(filepath.Join(dir, "*.scr"))
-	for i := range list {
-		list[i] = filepath.Base(list[i])
-	}
-	return list
-}
-
-func SystemSaverCmd(name string) (*exec.Cmd, error) {
-	dir, err := windows.GetSystemDirectory()
-	if err != nil {
-		return nil, err
-	}
-	if !strings.EqualFold(filepath.Ext(name), ".scr") || filepath.Base(name) != name {
-		return nil, errors.New("화면보호기 파일이 아닙니다: " + name)
-	}
-	return exec.Command(filepath.Join(dir, name), "/s"), nil
-}
-
-func StopSystemSaver(c *exec.Cmd) { _ = c.Process.Kill() }
 
 const runKey, runName = `Software\Microsoft\Windows\CurrentVersion\Run`, "NoScreenSaver"
 

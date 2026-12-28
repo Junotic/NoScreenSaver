@@ -22,19 +22,18 @@ import (
 var page []byte
 
 type state struct {
-	Settings   core.Settings `json:"settings"`
-	AutoStart  bool          `json:"autoStart"`
-	Savers     []string      `json:"savers"`
-	DuckSaver  bool          `json:"duckSaver"`
-	CanLock    bool          `json:"canLock"`
-	Policy     bool          `json:"policy"`
-	IdleKnown  bool          `json:"idleKnown"`
-	DisplayOff int           `json:"displayOff"` // 초
-	Warning    string        `json:"warning"`
+	Settings        core.Settings `json:"settings"`
+	AutoStart       bool          `json:"autoStart"`
+	Policy          bool          `json:"policy"`
+	DisplayOff      int           `json:"displayOff"` // 초. 0은 끄지 않음
+	DisplayOffKnown bool          `json:"displayOffKnown"`
+	Saver           bool          `json:"saver"`
+	SaverKnown      bool          `json:"saverKnown"`
+	Warning         string        `json:"warning"`
 }
 
 // Handler는 시험할 수 있도록 서버와 분리했다. alive는 요청이 올 때마다, bye는 페이지가 닫힐 때 불린다.
-func Handler(key, host, path string, preview func() error, alive func(), bye func()) http.Handler {
+func Handler(key, host, path string, alive func(), bye func()) http.Handler {
 	mux := http.NewServeMux()
 	fail := func(w http.ResponseWriter, err error) {
 		w.WriteHeader(http.StatusBadRequest)
@@ -53,10 +52,10 @@ func Handler(key, host, path string, preview func() error, alive func(), bye fun
 	}
 	mux.HandleFunc("GET /api/state", func(w http.ResponseWriter, r *http.Request) {
 		s, err := core.Load(path)
-		_, known := platform.Idle()
-		st := state{Settings: s, AutoStart: platform.AutoStart(), Savers: platform.SystemSavers(),
-			DuckSaver: platform.DuckSaver, CanLock: platform.CanLock, Policy: platform.PolicyManaged(),
-			IdleKnown: known, DisplayOff: int(platform.DisplayOff().Seconds())}
+		off, offKnown := platform.DisplayOff()
+		saver, saverKnown := platform.OSSaver()
+		st := state{Settings: s, AutoStart: platform.AutoStart(), Policy: platform.PolicyManaged(),
+			DisplayOff: int(off.Seconds()), DisplayOffKnown: offKnown, Saver: saver, SaverKnown: saverKnown}
 		if err != nil {
 			st.Warning = err.Error()
 		}
@@ -75,13 +74,6 @@ func Handler(key, host, path string, preview func() error, alive func(), bye fun
 			err = platform.SetAutoStart(in.AutoStart)
 		}
 		if err != nil {
-			fail(w, err)
-			return
-		}
-		_, _ = w.Write([]byte("{}"))
-	})
-	mux.HandleFunc("POST /api/preview", func(w http.ResponseWriter, r *http.Request) {
-		if err := preview(); err != nil {
 			fail(w, err)
 			return
 		}
@@ -107,7 +99,7 @@ func Handler(key, host, path string, preview func() error, alive func(), bye fun
 }
 
 // Run은 페이지가 닫힐 때까지 돌아오지 않는다.
-func Run(path string, preview func() error, open func(string) error) error {
+func Run(path string, open func(string) error) error {
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		return err
@@ -117,7 +109,7 @@ func Run(path string, preview func() error, open func(string) error) error {
 	extend := func(d time.Duration) { deadline.Store(time.Now().Add(d).Unix()) }
 	extend(3 * time.Minute)
 	// 새로고침도 bye를 보내므로 잠깐 기다린다. 다시 열리면 alive가 시간을 늘린다.
-	h := Handler(key, ln.Addr().String(), path, preview, func() { extend(3 * time.Minute) }, func() { extend(4 * time.Second) })
+	h := Handler(key, ln.Addr().String(), path, func() { extend(3 * time.Minute) }, func() { extend(4 * time.Second) })
 	srv := &http.Server{Handler: h, ReadHeaderTimeout: 5 * time.Second}
 	go func() {
 		for time.Now().Unix() < deadline.Load() {

@@ -17,10 +17,6 @@ static int awake(int on) {
 	return rc;
 }
 
-static double idleSeconds(void) {
-	return CGEventSourceSecondsSinceLastEventType(kCGEventSourceStateHIDSystemState, kCGAnyInputEventType);
-}
-
 static int locked(void) {
 	CFDictionaryRef d = CGSessionCopyCurrentDictionary();
 	if (!d) return 0;
@@ -30,15 +26,6 @@ static int locked(void) {
 	return r;
 }
 
-static int displayHeld(void) {
-	CFDictionaryRef d = NULL;
-	if (IOPMCopyAssertionsStatus(&d) != kIOReturnSuccess || !d) return 0;
-	int n = 0;
-	CFNumberRef v = CFDictionaryGetValue(d, kIOPMAssertionTypePreventUserIdleDisplaySleep);
-	if (v) CFNumberGetValue(v, kCFNumberIntType, &n);
-	CFRelease(d);
-	return n > 0;
-}
 */
 import "C"
 
@@ -49,12 +36,6 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
-	"time"
-)
-
-const (
-	CanLock   = false // 잠금 여부는 macOS의 잠금 화면 설정을 따른다
-	DuckSaver = false // macOS에 설정된 화면보호기를 쓴다
 )
 
 func Init() {}
@@ -70,24 +51,7 @@ func SetAwake(on bool) error {
 	return nil
 }
 
-func Idle() (time.Duration, bool) {
-	return time.Duration(float64(C.idleSeconds()) * float64(time.Second)), true
-}
-func Locked() bool              { return C.locked() != 0 }
-func Busy() bool                { return C.displayHeld() != 0 }
-func Lock() error               { return errors.New("macOS 설정에서 잠금을 켜 주세요") }
-func DisplayOff() time.Duration { return 0 }
-func SystemSavers() []string    { return nil }
-
-func SystemSaverCmd(string) (*exec.Cmd, error) {
-	return exec.Command("open", "-W", "-a", "ScreenSaverEngine"), nil
-}
-
-// StopSystemSaver는 open이 띄운 보호기까지 끝낸다. 앱이 직접 시작한 경우에만 부른다.
-func StopSystemSaver(c *exec.Cmd) {
-	_ = exec.Command("pkill", "-x", "ScreenSaverEngine").Run()
-	_ = c.Process.Kill()
-}
+func Locked() bool { return C.locked() != 0 }
 
 func autoStartPath() string {
 	h, err := os.UserHomeDir()

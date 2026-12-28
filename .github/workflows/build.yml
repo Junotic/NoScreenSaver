@@ -35,7 +35,6 @@ jobs:
         run: |
           command -v xvfb-run || { sudo apt-get update -q; sudo apt-get install -yq xvfb; }
           xvfb-run -a dist/noscreensaver --selftest
-          xvfb-run -a dist/noscreensaver --saver --limit=3s
       - name: 실행 확인 (macOS)
         if: runner.os == 'macOS'
         run: dist/noscreensaver --selftest

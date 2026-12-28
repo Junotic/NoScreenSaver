@@ -1,7 +1,7 @@
 package ui
 
 import (
-	"fmt"
+	"encoding/json"
 	"net/http/httptest"
 	"path/filepath"
 	"strings"
@@ -13,7 +13,7 @@ import (
 
 func TestHandler(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "settings.json")
-	h := Handler("k", "127.0.0.1:1", path, func() error { return nil }, func() {}, func() {})
+	h := Handler("k", "127.0.0.1:1", path, func() {}, func() {})
 	do := func(method, host, url, body string) int {
 		r := httptest.NewRequest(method, url, strings.NewReader(body))
 		r.Host = host
@@ -31,22 +31,24 @@ func TestHandler(t *testing.T) {
 		{"GET", ok, "/", "", 403},
 		{"GET", ok, "/api/state?key=x", "", 403},
 		{"GET", "evil.example", "/?key=k", "", 403},
-		{"POST", ok, "/api/save?key=k", `{"settings":{"workStart":"19:00"}}`, 400},
+		{"POST", ok, "/api/save?key=k", `{"settings":{"days":[{"on":true,"start":"19:00","end":"09:00"}]}}`, 400},
 		{"POST", ok, "/api/save?key=k", `not json`, 400},
 	} {
 		if got := do(c.method, c.host, c.url, c.body); got != c.want {
 			t.Errorf("%s %s %s: %d, want %d", c.method, c.host, c.url, got, c.want)
 		}
 	}
-	if s, err := core.Load(path); err != nil || s.WorkStart != "09:00" {
+	if s, err := core.Load(path); err != nil || s != core.Defaults() {
 		t.Error("잘못된 요청이 설정을 바꿨다", s, err)
 	}
 	// 자동 실행 값은 현재 그대로 보내 이 PC의 설정을 건드리지 않는다.
-	body := fmt.Sprintf(`{"settings":{"workStart":"08:30","lunchStart":"12:00","lunchEnd":"13:00","workEnd":"17:30","workDays":[1,2],"idleMinutes":3,"saver":"duck"},"autoStart":%v}`, platform.AutoStart())
-	if got := do("POST", ok, "/api/save?key=k", body); got != 200 {
+	want := core.Defaults()
+	want.Days[6] = core.Day{On: true, Start: "09:30", End: "14:00"}
+	body, _ := json.Marshal(map[string]any{"settings": want, "autoStart": platform.AutoStart()})
+	if got := do("POST", ok, "/api/save?key=k", string(body)); got != 200 {
 		t.Fatal("저장 실패", got)
 	}
-	if s, err := core.Load(path); err != nil || s.WorkStart != "08:30" || s.IdleMinutes != 3 || len(s.WorkDays) != 2 {
+	if s, err := core.Load(path); err != nil || s != want {
 		t.Error("저장한 값이 다르다", s, err)
 	}
 }
