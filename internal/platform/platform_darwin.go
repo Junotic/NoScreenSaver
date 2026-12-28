@@ -84,3 +84,12 @@ func SetAutoStart(on bool) error {
 }
 
 func OpenURL(url string) error { return exec.Command("open", url).Run() }
+
+func appWindow(url string) (list []*exec.Cmd) {
+	for _, name := range []string{"Google Chrome", "Microsoft Edge"} {
+		if _, err := os.Stat("/Applications/" + name + ".app"); err == nil {
+			list = append(list, exec.Command("open", append([]string{"-na", name, "--args"}, appArgs(url)...)...))
+		}
+	}
+	return list
+}

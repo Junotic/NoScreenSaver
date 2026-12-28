@@ -3,6 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>오리 근무표</title>
+<link rel="icon" id="icon" href="data:,">
 <style>
 :root{--sky:#8CCBDD;--grout:#E9F4F5;--pink:#F2A7B5;--duck:#FFD23F;--ink:#17343D;--glove:#C4321E}
 *{box-sizing:border-box}
@@ -84,6 +85,8 @@ const $=id=>document.getElementById(id), key=new URLSearchParams(location.search
 const NAMES='일월화수목금토', ORDER=[1,2,3,4,5,6,0], label={start:'출근',lunchStart:'점심 시작',lunchEnd:'점심 끝',end:'퇴근'};
 const toMin=s=>{const [h,m]=s.split(':').map(Number);return h*60+m}, toStr=m=>String(m/60|0).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
 const color={off:'var(--sky)',lunch:'var(--pink)',work:'var(--duck)'}, ducks={work:'일하는 오리',lunch:'밥 먹는 오리',off:'목욕하는 오리'};
+// 앱 창으로 열렸을 때만 듣는다. 브라우저 탭에서는 아무 일도 없다.
+{const w=Math.min(1000,screen.availWidth), h=Math.min(1180,screen.availHeight);resizeTo(w,h);moveTo((screen.availLeft||0)+(screen.availWidth-w)/2,(screen.availTop||0)+(screen.availHeight-h)/2)}
 let info={}, days=[], sel=1, duckNow='';
 const fields=d=>d.lunch?['start','lunchStart','lunchEnd','end']:['start','end'];
 const phase=(d,m)=>{if(!d.on||m<toMin(d.start)||m>=toMin(d.end))return'off';return d.lunch&&m>=toMin(d.lunchStart)&&m<toMin(d.lunchEnd)?'lunch':'work'};
@@ -129,7 +132,7 @@ function draw(){
  for(const f in label){if(document.activeElement!==$(f))$(f).value=d[f];$(f).disabled=!d.on||!d.lunch&&f.startsWith('lunch')}
  const p=phase(days[today],min);
  rows[today].querySelector('.band').append(now);now.style.left=min/14.4+'%';
- if(p!==duckNow){duckNow=p;$('duck').src=now.src=url('/duck/'+p);$('duck').alt=ducks[p]}
+ if(p!==duckNow){duckNow=p;$('icon').href=$('duck').src=now.src=url('/duck/'+p);$('duck').alt=ducks[p]}
  $('status').textContent=info.policy?'회사 정책이 화면보호기를 관리하고 있어 오리는 쉽니다.':{work:'지금은 업무시간입니다. 화면을 계속 켜 둡니다.',lunch:'지금은 점심시간입니다. 시스템 설정을 따릅니다.',off:'지금은 업무시간이 아닙니다. 시스템 설정을 따릅니다.'}[p]}
 
 function system(){
@@ -160,7 +163,7 @@ api('state').then(s=>{
  info=s;days=s.settings.days;for(const d of days){d.start=d.start||'09:00';d.end=d.end||'18:00';d.lunchStart=d.lunchStart||'12:00';d.lunchEnd=d.lunchEnd||'13:00'}
  sel=new Date().getDay();$('autoStart').checked=s.autoStart;$('note').textContent=s.warning;
  system();draw();setInterval(draw,20000)}).catch(e=>say(e.message,true));
-setInterval(()=>fetch(url('/api/ping'),{method:'POST'}).catch(()=>say('설정 창 연결이 끊겼습니다. 트레이의 오리를 다시 눌러 주세요.',true)),30000);
+setInterval(()=>fetch(url('/api/ping'),{method:'POST'}).catch(()=>say('설정 창 연결이 끊겼습니다. 이 창을 닫고 트레이의 오리를 다시 눌러 주세요.',true)),30000);
 addEventListener('pagehide',()=>navigator.sendBeacon(url('/api/bye')));
 </script>
 </html>

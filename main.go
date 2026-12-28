@@ -40,9 +40,9 @@ func main() {
 	case *test:
 		err = selftest()
 	case *settings:
-		err = ui.Run(platform.SettingsPath(), platform.OpenURL)
+		err = ui.Run(platform.SettingsPath(), platform.OpenWindow)
 	case !platform.SingleInstance():
-		err = ui.Run(platform.SettingsPath(), platform.OpenURL) // 이미 떠 있으면 다시 실행한 뜻은 "설정을 보여 줘"
+		err = ui.Run(platform.SettingsPath(), platform.OpenWindow) // 이미 떠 있으면 다시 실행한 뜻은 "설정을 보여 줘"
 	default:
 		app.Run(clock)
 	}

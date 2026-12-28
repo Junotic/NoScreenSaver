@@ -12,6 +12,7 @@
 //	AutoStart, SetAutoStart         로그인 시 자동 실행
 //	SingleInstance() bool           처음 실행된 인스턴스인지
 //	OpenURL(url) error              기본 브라우저로 열기
+//	appWindow(url) []*exec.Cmd      주소창 없는 창을 여는 명령 후보. 앞에서부터 시도
 package platform
 
 import (
@@ -29,3 +30,17 @@ func Dir() string {
 }
 
 func SettingsPath() string { return filepath.Join(Dir(), "settings.json") }
+
+// OpenWindow는 주소를 프로그램 창처럼 연다. Edge나 Chrome의 앱 창을 쓰고, 없으면 기본 브라우저로 연다.
+func OpenWindow(url string) error {
+	for _, c := range appWindow(url) {
+		if c.Start() == nil {
+			go c.Wait()
+			return nil
+		}
+	}
+	return OpenURL(url)
+}
+
+// appArgs는 Chromium 계열 브라우저에 공통인 옵션이다.
+func appArgs(url string) []string { return []string{"--app=" + url, "--no-first-run"} }

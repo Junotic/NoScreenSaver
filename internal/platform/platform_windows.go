@@ -3,6 +3,7 @@ package platform
 import (
 	"errors"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"time"
@@ -220,4 +221,21 @@ func OpenURL(url string) error {
 		return err
 	}
 	return windows.ShellExecute(0, verb, u, nil, nil, windows.SW_SHOWNORMAL)
+}
+
+func appWindow(url string) (list []*exec.Cmd) {
+	for _, name := range []string{"msedge.exe", "chrome.exe"} {
+		for _, root := range []registry.Key{registry.CURRENT_USER, registry.LOCAL_MACHINE} {
+			k, err := registry.OpenKey(root, `SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\`+name, registry.QUERY_VALUE)
+			if err != nil {
+				continue
+			}
+			path, _, err := k.GetStringValue("")
+			k.Close()
+			if err == nil && path != "" {
+				list = append(list, exec.Command(strings.Trim(path, `"`), appArgs(url)...))
+			}
+		}
+	}
+	return list
 }

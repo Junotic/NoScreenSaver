@@ -117,3 +117,12 @@ func start(c *exec.Cmd) error {
 	go c.Wait()
 	return nil
 }
+
+func appWindow(url string) (list []*exec.Cmd) {
+	for _, name := range []string{"google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "microsoft-edge"} {
+		if path, err := exec.LookPath(name); err == nil {
+			list = append(list, exec.Command(path, appArgs(url)...))
+		}
+	}
+	return list
+}
