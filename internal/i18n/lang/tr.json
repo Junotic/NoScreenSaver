@@ -80,5 +80,11 @@
  "errTime": "Saatleri 09:00 biçiminde girin",
  "errFile": "Ayar dosyası okunamadı, varsayılan değerler kullanılıyor.",
  "theme": "Tema",
- "themeDefault": "Varsayılan"
+ "themeDefault": "Varsayılan",
+ "unlocked": "Yeni tema açıldı. Saklamak için kaydedin.",
+ "egg": [
+  "Ördek: Bir çay daha?",
+  "Ördek: Kolay gelsin!"
+ ],
+ "eggRule": "Öğle arası yok mu? Çay molası sayılmaz, o zaten hak."
 }

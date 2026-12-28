@@ -11,7 +11,7 @@ func TestPick(t *testing.T) {
 	for _, c := range [][3]string{
 		{"", "ko-KR", "ko"}, {"", "pt_BR.UTF-8", "pt"}, {"", "zh-Hant-HK", "zh-TW"}, {"", "zh-TW", "zh-TW"},
 		{"", "zh_CN.UTF-8", "zh-CN"}, {"", "zh-Hans-HK", "zh-CN"}, {"", "C", "en"}, {"", "", "en"},
-		{"", "sv-SE", "en"}, {"tlh", "ko-KR", "tlh"}, {"zh-TW", "ko-KR", "zh-TW"}, {"xx", "ko-KR", "ko"},
+		{"", "sv-SE", "en"}, {"tlh", "ko-KR", "tlh"}, {"zh-TW", "ko-KR", "zh-TW"}, {"xx", "ko-KR", "ko"}, {"ko-KP", "ko-KR", "ko-KP"},
 	} {
 		if got := Pick(c[0], c[1]); got != c[2] {
 			t.Errorf("Pick(%q, %q) = %q, want %q", c[0], c[1], got, c[2])

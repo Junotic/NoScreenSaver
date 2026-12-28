@@ -80,5 +80,11 @@
  "errTime": "Enter times like 09:00",
  "errFile": "The settings file could not be read, so defaults are in use.",
  "theme": "Theme",
- "themeDefault": "Default"
+ "themeDefault": "Default",
+ "unlocked": "New theme unlocked. Save to keep it.",
+ "egg": [
+  "Duck: Lovely weather. For ducks.",
+  "Duck: Sorry. Sorry. No, after you. Sorry."
+ ],
+ "eggRule": "No lunch break? At least put the kettle on."
 }

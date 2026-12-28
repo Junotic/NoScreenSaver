@@ -80,5 +80,11 @@
  "errTime": "Escribe las horas como 09:00",
  "errFile": "No se pudo leer el archivo de ajustes; se usan los valores predeterminados.",
  "theme": "Tema",
- "themeDefault": "Predeterminado"
+ "themeDefault": "Predeterminado",
+ "unlocked": "Nuevo tema desbloqueado. Guarda para conservarlo.",
+ "egg": [
+  "Pato: ¿Eso lleva chorizo? Entonces no es paella.",
+  "Pato: Cinco minutitos y salimos."
+ ],
+ "eggRule": "¿Comer antes de las dos? El pato todavía está desayunando."
 }

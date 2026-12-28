@@ -135,25 +135,35 @@ func TestLoadSave(t *testing.T) {
 	}
 }
 
-func TestTrekUnlock(t *testing.T) {
+func TestThemeUnlock(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "s.json")
-	step := func(s Settings, theme string, trek bool) {
+	s := Defaults()
+	step := func(lang, theme, wantTheme, wantUnlocked string) {
 		t.Helper()
+		s.Lang, s.Theme = lang, theme
 		if err := Save(path, s); err != nil {
 			t.Fatal(err)
 		}
-		got, err := Load(path)
-		if err != nil || got.Theme != theme || got.Trek != trek || got.Lang != s.Lang {
-			t.Errorf("%+v %v", got, err)
+		var err error
+		if s, err = Load(path); err != nil || s.Lang != lang || s.Theme != wantTheme || s.Unlocked != wantUnlocked {
+			t.Errorf("%+v %v", s, err)
 		}
 	}
-	s := Defaults()
-	s.Theme = StarTrek
-	step(s, "", false) // 클링온어를 고른 적이 없으면 쓸 수 없다
-	s.Lang = Klingon
-	step(s, StarTrek, true)
-	s.Lang, s.Trek = "ko", true
-	step(s, StarTrek, true) // 다른 언어로 바꿔도 쓸 수 있다
-	s.Theme = ""
-	step(s, "", true)
+	step("", "th", "", "") // 고른 적 없는 언어의 테마는 쓸 수 없다
+	step("th", "th", "th", "th")
+	step("ko", "th", "th", "th,ko") // 다른 언어로 바꿔도 쓸 수 있다
+	step("", "", "", "th,ko")
+}
+
+func TestNorthKoreanHasNoLunch(t *testing.T) {
+	s, noon := Defaults(), at("2026-12-28 12:30:00")
+	s.Lang = NorthKorean
+	next, _ := NextChange(noon, s)
+	if PhaseAt(noon, s) != Work || next.Hour() != 18 {
+		t.Error("점심에도 일해야 한다", PhaseAt(noon, s), next)
+	}
+	s.Lang = "ko"
+	if PhaseAt(noon, s) != Lunch {
+		t.Error("언어를 바꾸면 점심시간이 돌아와야 한다")
+	}
 }

@@ -80,5 +80,11 @@
  "errTime": "Tulis jam seperti 09:00",
  "errFile": "Berkas pengaturan tidak dapat dibaca, nilai bawaan digunakan.",
  "theme": "Tema",
- "themeDefault": "Bawaan"
+ "themeDefault": "Bawaan",
+ "unlocked": "Tema baru terbuka. Simpan agar tetap bisa dipakai.",
+ "egg": [
+  "Bebek: Sudah makan belum?",
+  "Bebek: Otw! (Masih mandi.)"
+ ],
+ "eggRule": "Lembur terdeteksi. Bebek memesan sate sepuluh tusuk lagi."
 }

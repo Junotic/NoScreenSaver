@@ -14,7 +14,7 @@ func (p Phase) String() string { return [...]string{"off", "lunch", "work"}[p] }
 
 // PhaseAt은 시각 t가 속한 시간대를 준다. 구간은 시작을 포함하고 끝을 제외한다.
 func PhaseAt(t time.Time, s Settings) Phase {
-	d := s.Days[t.Weekday()]
+	d := s.day(int(t.Weekday()))
 	v, err := d.marks()
 	m := t.Hour()*60 + t.Minute()
 	switch {
@@ -31,7 +31,7 @@ func NextChange(t time.Time, s Settings) (time.Time, bool) {
 	now := PhaseAt(t, s)
 	for day := 0; day <= 7; day++ {
 		date := time.Date(t.Year(), t.Month(), t.Day()+day, 0, 0, 0, 0, t.Location())
-		v, err := s.Days[date.Weekday()].marks()
+		v, err := s.day(int(date.Weekday())).marks()
 		if err != nil {
 			continue
 		}

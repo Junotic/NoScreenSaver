@@ -80,5 +80,11 @@
  "errTime": "Digite os horários como 09:00",
  "errFile": "Não foi possível ler o arquivo de configurações; os valores padrão estão em uso.",
  "theme": "Tema",
- "themeDefault": "Padrão"
+ "themeDefault": "Padrão",
+ "unlocked": "Novo tema desbloqueado. Salve para mantê-lo.",
+ "egg": [
+  "Pato: já estou chegando! (Acabou de entrar no banho.)",
+  "Pato: é biscoito ou bolacha? Eu só como açaí."
+ ],
+ "eggRule": "Hora extra detectada. O pato já pediu mais um açaí."
 }

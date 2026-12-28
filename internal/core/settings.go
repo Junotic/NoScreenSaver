@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
+	"strings"
 )
 
 // Day는 하루의 근무 시간이다. 쉬는 날에도 시각을 보관해 다시 켰을 때 되살린다.
@@ -23,14 +25,21 @@ type Settings struct {
 	Days  [7]Day `json:"days"`            // 0=일 ... 6=토
 	Lang  string `json:"lang,omitempty"`  // 비어 있으면 시스템 언어
 	Theme string `json:"theme,omitempty"` // 비어 있으면 기본 테마
-	// 클링온어를 한 번이라도 고르면 켜지고 다시 꺼지지 않는다. 켜져 있어야 스타트렉 테마를 쓸 수 있다.
-	Trek bool `json:"trek,omitempty"`
+	// 직접 골라 저장한 적이 있는 언어들(쉼표로 구분). 그 언어의 테마를 어느 언어에서나 쓸 수 있다.
+	Unlocked string `json:"unlocked,omitempty"`
 }
 
-const (
-	Klingon  = "tlh"
-	StarTrek = "startrek"
-)
+// NorthKorean을 고르면 점심시간이 없다(이스터에그). 저장한 점심시간은 남아 있어 언어를 바꾸면 되살아난다.
+const NorthKorean = "ko-KP"
+
+// day는 실제로 적용되는 그날의 시간표다.
+func (s Settings) day(i int) Day {
+	d := s.Days[i]
+	if s.Lang == NorthKorean {
+		d.Lunch = false
+	}
+	return d
+}
 
 // Problem은 사용자에게 보여 줄 오류다. Code는 언어 파일의 문구 이름이다.
 type Problem struct {
@@ -100,7 +109,8 @@ func (d Day) marks() ([]int, error) {
 }
 
 func (s Settings) Validate() error {
-	for i, d := range s.Days {
+	for i := range s.Days {
+		d := s.day(i)
 		if !d.On {
 			continue
 		}
@@ -139,9 +149,8 @@ func Load(path string) (Settings, error) {
 
 func parse(b []byte) (Settings, error) {
 	var f struct {
-		Days        *[7]Day `json:"days"`
-		Lang, Theme string
-		Trek        bool
+		Days                  *[7]Day `json:"days"`
+		Lang, Theme, Unlocked string
 		// 첫 버전은 모든 요일이 같은 시간표였다.
 		WorkStart, LunchStart, LunchEnd, WorkEnd string
 		WorkDays                                 []int
@@ -150,7 +159,7 @@ func parse(b []byte) (Settings, error) {
 		return Settings{}, err
 	}
 	if f.Days != nil {
-		return Settings{Days: *f.Days, Lang: f.Lang, Theme: f.Theme, Trek: f.Trek}.unlock(), nil
+		return Settings{Days: *f.Days, Lang: f.Lang, Theme: f.Theme, Unlocked: f.Unlocked}.unlock(), nil
 	}
 	if f.WorkStart == "" {
 		return Settings{}, errors.New("요일별 시간표가 없습니다")
@@ -168,8 +177,12 @@ func parse(b []byte) (Settings, error) {
 }
 
 func (s Settings) unlock() Settings {
-	s.Trek = s.Trek || s.Lang == Klingon
-	if s.Theme != StarTrek || !s.Trek {
+	list := strings.FieldsFunc(s.Unlocked, func(r rune) bool { return r == ',' })
+	if s.Lang != "" && !slices.Contains(list, s.Lang) {
+		list = append(list, s.Lang)
+	}
+	s.Unlocked = strings.Join(list, ",")
+	if !slices.Contains(list, s.Theme) {
 		s.Theme = ""
 	}
 	return s

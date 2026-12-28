@@ -71,6 +71,15 @@ func Handler(key, host, path string, alive func(), bye func()) http.Handler {
 			_, _ = w.Write(b)
 		})
 	}
+	mux.HandleFunc("GET /meal/{code}", func(w http.ResponseWriter, r *http.Request) {
+		img := art.Meal(r.PathValue("code"), 4)
+		if img == nil {
+			http.NotFound(w, r)
+			return
+		}
+		w.Header().Set("Content-Type", "image/png")
+		_, _ = w.Write(art.PNG(img))
+	})
 	mux.HandleFunc("GET /api/state", func(w http.ResponseWriter, r *http.Request) {
 		s, err := core.Load(path)
 		off, offKnown := platform.DisplayOff()

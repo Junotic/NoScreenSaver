@@ -80,5 +80,11 @@
  "errTime": "Scrivi gli orari come 09:00",
  "errFile": "Impossibile leggere il file delle impostazioni, si usano i valori predefiniti.",
  "theme": "Tema",
- "themeDefault": "Predefinito"
+ "themeDefault": "Predefinito",
+ "unlocked": "Nuovo tema sbloccato. Salva per conservarlo.",
+ "egg": [
+  "Papera: l'ananas? Sulla pizza? Fuori dal mio stagno.",
+  "Papera: cappuccino dopo pranzo? Faccio finta di non aver sentito."
+ ],
+ "eggRule": "Un'ora per pranzo? E il caffè quando lo prendiamo?"
 }

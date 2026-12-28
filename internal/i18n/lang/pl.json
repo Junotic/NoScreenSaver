@@ -80,5 +80,11 @@
  "errTime": "Wpisuj godziny w postaci 09:00",
  "errFile": "Nie udało się odczytać pliku ustawień, używane są wartości domyślne.",
  "theme": "Motyw",
- "themeDefault": "Domyślny"
+ "themeDefault": "Domyślny",
+ "unlocked": "Odblokowano nowy motyw. Zapisz, aby go zachować.",
+ "egg": [
+  "Kaczka: jeszcze jeden pieróg i kończę. Słowo.",
+  "Kaczka: jakoś to będzie."
+ ],
+ "eggRule": "Tak wcześnie? Kaczka wstanie, jeśli będą pierogi."
 }

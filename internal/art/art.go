@@ -16,6 +16,7 @@ type Sprite [Size]string
 var palette = map[byte]uint32{
 	'Y': 0xFFD23F, 'D': 0xE5A50A, 'O': 0xFF7A1A, 'K': 0x17343D, 'W': 0xFFFFFF,
 	'R': 0xE4432D, 'P': 0xFF9C8A, 'S': 0xC9D6DB, 'T': 0xF3FAFB, 'B': 0x8CCBDD, 'G': 0x5AA9C0,
+	'N': 0x8A5A2B, 'L': 0xE8C48A, 'E': 0x3E9B4F, 'C': 0xFFF1CF, 'M': 0x7A3E8E, 'U': 0x2E62C9,
 }
 
 var Plain = Sprite{
@@ -85,40 +86,24 @@ func overlay(s Sprite, rows map[int]string) Sprite {
 	return s
 }
 
-// At은 (x, y)의 색을 준다. 빈 칸이면 false.
-func (s *Sprite) At(x, y int) (uint32, bool) {
-	if x < 0 || y < 0 || x >= Size || y >= Size {
-		return 0, false
-	}
-	c, ok := palette[s[y][x]]
-	return c, ok
+func rgb(c uint32) color.NRGBA {
+	return color.NRGBA{uint8(c >> 16), uint8(c >> 8), uint8(c), 255}
 }
 
-type Badge int
-
-const (
-	None  Badge = iota
-	Pin         // 수동 전환 중
-	Alert       // 확인할 일이 있음
-)
-
-// Icon은 어두운 작업표시줄과 밝은 작업표시줄 모두에서 보이도록 외곽선을 두른 아이콘이다.
-func Icon(s Sprite, b Badge, scale int) *image.NRGBA {
-	n := Size * scale
-	img := image.NewNRGBA(image.Rect(0, 0, n, n))
-	rgb := func(c uint32) color.NRGBA {
-		return color.NRGBA{uint8(c >> 16), uint8(c >> 8), uint8(c), 255}
-	}
-	for y := range n {
-		for x := range n {
-			if c, ok := s.At(x/scale, y/scale); ok {
+// draw는 글자 그림을 확대하고, 어떤 배경에서도 보이도록 외곽선을 두른다.
+func draw(rows []string, scale int) *image.NRGBA {
+	w, h := len(rows[0])*scale, len(rows)*scale
+	img := image.NewNRGBA(image.Rect(0, 0, w, h))
+	for y := range h {
+		for x := range w {
+			if c, ok := palette[rows[y/scale][x/scale]]; ok {
 				img.SetNRGBA(x, y, rgb(c))
 			}
 		}
 	}
 	var edge []image.Point
-	for y := range n {
-		for x := range n {
+	for y := range h {
+		for x := range w {
 			if img.NRGBAAt(x, y).A != 0 {
 				continue
 			}
@@ -133,6 +118,20 @@ func Icon(s Sprite, b Badge, scale int) *image.NRGBA {
 	for _, p := range edge {
 		img.SetNRGBA(p.X, p.Y, rgb(palette['K']))
 	}
+	return img
+}
+
+type Badge int
+
+const (
+	None  Badge = iota
+	Pin         // 수동 전환 중
+	Alert       // 확인할 일이 있음
+)
+
+// Icon은 오리 아이콘이다. 상태 표시(Badge)를 왼쪽 위에 얹는다.
+func Icon(s Sprite, b Badge, scale int) *image.NRGBA {
+	img := draw(s[:], scale)
 	mark := map[Badge][]string{
 		Pin:   {"KKKKK", "KRRRK", "KRWRK", "KRRRK", "KKKKK"},
 		Alert: {"KKKKK", "KRWRK", "KRWRK", "KRRRK", "KRWRK", "KKKKK"},

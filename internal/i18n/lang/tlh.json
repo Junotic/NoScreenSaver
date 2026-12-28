@@ -80,5 +80,11 @@
  "errTime": "09:00 rur rep. yIghItlh!",
  "errFile": "De' laDlaHbe', vaj motlh De' lo'.",
  "theme": "HaSta",
- "themeDefault": "motlh"
+ "themeDefault": "motlh",
+ "unlocked": "HaSta chu' DaSuqpu'. DapolmeH yIpol.",
+ "egg": [
+  "bo'Degh: nuqneH!",
+  "bo'Degh: yInbe'chugh qagh, vISopQo'."
+ ],
+ "eggRule": "megh poH tu'lu'be''a'? yoHqu' bo'Degh, 'ach ghungqu'."
 }

@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/Junotic/NoScreenSaver/internal/core"
+	"github.com/Junotic/NoScreenSaver/internal/i18n"
 	"github.com/Junotic/NoScreenSaver/internal/platform"
 )
 
@@ -31,6 +32,7 @@ func TestHandler(t *testing.T) {
 		{"GET", ok, "/?key=k", "", 200},
 		{"GET", ok, "/duck/work?key=k", "", 200},
 		{"GET", ok, "/lang/tlh?key=k", "", 200},
+		{"GET", ok, "/meal/xx?key=k", "", 404},
 		{"GET", ok, "/", "", 403},
 		{"GET", ok, "/api/state?key=x", "", 403},
 		{"GET", "evil.example", "/?key=k", "", 403},
@@ -39,6 +41,11 @@ func TestHandler(t *testing.T) {
 	} {
 		if got := do(c.method, c.host, c.url, c.body); got != c.want {
 			t.Errorf("%s %s %s: %d, want %d", c.method, c.host, c.url, got, c.want)
+		}
+	}
+	for _, c := range i18n.Codes { // 언어마다 테마 그림이 있어야 한다
+		if got := do("GET", ok, "/meal/"+c+"?key=k", ""); got != 200 {
+			t.Error("테마 그림 없음:", c)
 		}
 	}
 	if s, err := core.Load(path); err != nil || s != core.Defaults() {

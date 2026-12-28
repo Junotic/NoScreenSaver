@@ -18,7 +18,10 @@ body{margin:0;color:var(--ink);font:17px/1.6 var(--font);
 /* 폭은 고정하고, 창이 작으면 fit()이 통째로 줄인다. 그래서 스크롤이 생기지 않는다 */
 main{width:960px;margin:0 auto;padding:18px 0 20px}
 header{display:flex;align-items:end;gap:16px;margin:0 8px 14px}
-header img{width:64px;height:64px;image-rendering:pixelated}
+header img{display:block;width:64px;height:64px;image-rendering:pixelated}
+.duck{padding:0;border:0;background:none;cursor:pointer}
+[data-theme=tlh] .duck img{width:116px;height:64px}
+[data-theme=tlh] .duck{padding:2px 6px;border-radius:14px;background:#7788CC}
 h1{font-size:32px;line-height:1.15;letter-spacing:-.03em;margin:0;font-weight:800}
 header p{margin:0}
 .basin{background:var(--panel);border-radius:10px 10px 44px 44px;border-bottom:10px solid #D3E6EA;padding:22px 32px 24px}
@@ -62,28 +65,62 @@ small{display:block;font-size:15px;line-height:1.5}
 button.b{font:inherit;font-weight:700;padding:6px 18px;border:2px solid var(--ink);border-radius:4px;background:var(--panel);color:var(--ink);cursor:pointer}
 button.main{background:var(--fill);color:var(--onfill)}
 button.b:active{transform:translateY(2px)}
-#msg{font-weight:600}#msg.bad{color:var(--glove)}
+#msg{font-weight:600;line-height:1.4}#msg.bad{color:var(--glove)}
 :focus-visible{outline:4px solid var(--glove);outline-offset:2px;z-index:3}
+/* 나라별 테마: 머리글은 국기, 나머지는 국기에서 고른 옅은 색. 색은 업무, 점심, 쉬는 시간 순서 */
+[data-flag]{--grout:var(--bg)}
+[data-flag] body{background:var(--bg)}
+[data-flag] header{position:relative;margin:0 0 12px;padding:14px;border-radius:10px;background:var(--flag);box-shadow:0 0 0 2px #17343d40;align-items:center}
+/* 국기 가운데 그림. 제목에 가리지 않게 제목과 선택 칸 사이에 둔다 */
+[data-flag] header::after{content:var(--mark,none);order:1;flex:none;margin:0 auto;min-width:54px;height:54px;border-radius:50%;background:var(--disc,none);font-size:50px;line-height:54px;text-align:center;letter-spacing:-.1em;color:var(--markc)}
+[data-flag] .prefs{order:2;margin:0}
+[data-flag] .title{flex:0 1 auto;margin-inline-end:auto}
+[data-flag] header>div{position:relative;z-index:1;padding:4px 14px 8px;border-radius:6px;background:#fff}
+[data-flag] h1{font-size:26px}
+[data-flag] header p{font-size:15px;line-height:1.35}
+[data-flag] .duck{z-index:1;padding:6px 8px;border-radius:6px;background:#fff}
+[data-flag] .duck img{width:116px;height:64px}
+[data-theme=ko]{--duck:#F08A8F;--pink:#F6C9CB;--sky:#A9C3E8;--bg:#E4ECF7;--fill:#0047A0;--flag:#fff;--mark:"";--disc:linear-gradient(160deg,#CD2E3A 50%,#0047A0 50%)}
+[data-theme=en]{--duck:#F0969F;--pink:#F7D3D7;--sky:#AFB9DC;--bg:#E3E6F2;--fill:#012169;--flag:linear-gradient(90deg,transparent 48.5%,#C8102E 48.5% 51.5%,transparent 51.5%),linear-gradient(transparent 40%,#C8102E 40% 60%,transparent 60%),linear-gradient(90deg,transparent 47%,#fff 47% 53%,transparent 53%),linear-gradient(transparent 30%,#fff 30% 70%,transparent 70%),linear-gradient(to top right,transparent 46%,#fff 46% 54%,transparent 54%),linear-gradient(to bottom right,#012169 46%,#fff 46% 54%,#012169 54%)}
+[data-theme=ja]{--duck:#EE8F9E;--pink:#F8CFD6;--sky:#D9DDE3;--bg:#F3EEEE;--fill:#A5001F;--flag:#fff;--mark:"";--disc:#BC002D}
+[data-theme=zh-CN]{--duck:#F7C948;--pink:#F4A08F;--sky:#EBC7C0;--bg:#F8E3DD;--fill:#B8141A;--flag:linear-gradient(#DE2910,#DE2910);--mark:"★";--markc:#FFDE00}
+[data-theme=zh-TW]{--duck:#F29A96;--pink:#E8C48A;--sky:#A9B4E0;--bg:#E5E8F6;--fill:#000095;--flag:linear-gradient(90deg,#000095 50%,#FE0000 50%);--mark:"☀︎";--markc:#fff}
+[data-theme=es]{--duck:#F6C344;--pink:#F0918F;--sky:#EBD9B0;--bg:#FBF0D3;--fill:#AA151B;--flag:linear-gradient(#AA151B 25%,#F1BF00 25% 75%,#AA151B 75%)}
+[data-theme=fr]{--duck:#8FA6E8;--pink:#F2A0A6;--sky:#D5DAE8;--bg:#E8ECF8;--fill:#000091;--flag:linear-gradient(90deg,#000091 0.0% 33.3%,#fff 33.3% 66.7%,#E1000F 66.7% 100.0%)}
+[data-theme=de]{--duck:#F6C83A;--pink:#EE8C86;--sky:#C9C5BB;--bg:#F2EDDC;--fill:#1A1A1A;--flag:linear-gradient(#000 0.0% 33.3%,#D00 33.3% 66.7%,#FFCE00 66.7% 100.0%)}
+[data-theme=it]{--duck:#86C79A;--pink:#F0A09E;--sky:#D3DDD3;--bg:#E8F2E8;--fill:#00713A;--flag:linear-gradient(90deg,#008C45 0.0% 33.3%,#F4F9FF 33.3% 66.7%,#CD212A 66.7% 100.0%)}
+[data-theme=pt]{--duck:#FFDF3D;--pink:#B493D6;--sky:#9FD3AE;--bg:#DDF1E2;--fill:#00662E;--flag:#009739;--mark:"";--disc:radial-gradient(#002776 44%,#FEDD00 46%)}
+[data-theme=ru]{--duck:#EF938C;--pink:#F4CBC8;--sky:#A7B9E3;--bg:#E6EBF7;--fill:#0039A6;--flag:linear-gradient(#fff 0.0% 33.3%,#0039A6 33.3% 66.7%,#D52B1E 66.7% 100.0%)}
+[data-theme=uk]{--duck:#FFDC45;--pink:#EE9AA8;--sky:#9CC3EC;--bg:#DFECF9;--fill:#0050A0;--flag:linear-gradient(#0057B7 0.0% 50.0%,#FFDD00 50.0% 100.0%)}
+[data-theme=pl]{--duck:#EF8FA0;--pink:#F3DDBB;--sky:#D8D8DE;--bg:#F5EBED;--fill:#B80F34;--flag:linear-gradient(#fff 0.0% 50.0%,#DC143C 50.0% 100.0%)}
+[data-theme=nl]{--duck:#FFA94D;--pink:#F2A2A6;--sky:#A8BEE2;--bg:#E7EDF7;--fill:#1E4785;--flag:linear-gradient(#AE1C28 0.0% 33.3%,#fff 33.3% 66.7%,#21468B 66.7% 100.0%)}
+[data-theme=tr]{--duck:#F08B90;--pink:#F2C48E;--sky:#DBD3D4;--bg:#F6E8E9;--fill:#B80812;--flag:linear-gradient(#E30A17,#E30A17);--mark:"☾★";--markc:#fff}
+[data-theme=vi]{--duck:#FFE04A;--pink:#F3A28D;--sky:#EFC5BE;--bg:#FAE6E0;--fill:#B5150F;--flag:linear-gradient(#DA251D,#DA251D);--mark:"★";--markc:#FF0}
+[data-theme=id]{--duck:#F1858F;--pink:#E8C08D;--sky:#DCD6D6;--bg:#F7EAEA;--fill:#B80015;--flag:linear-gradient(#CE1126 0.0% 50.0%,#fff 50.0% 100.0%)}
+[data-theme=th]{--duck:#F0919B;--pink:#FFC07A;--sky:#A9ABD6;--bg:#E8E8F4;--fill:#2D2A4A;--flag:linear-gradient(#A51931 16.7%,#F4F5F8 16.7% 33.3%,#2D2A4A 33.3% 66.7%,#F4F5F8 66.7% 83.3%,#A51931 83.3%)}
+[data-theme=hi]{--duck:#FFB366;--pink:#F3D08C;--sky:#A5D3A0;--bg:#EDF5E8;--fill:#0B2A70;--flag:linear-gradient(#F93 0.0% 33.3%,#fff 33.3% 66.7%,#138808 66.7% 100.0%);--mark:"☸︎";--markc:#000080}
+[data-theme=ar]{--duck:#8CCBA4;--pink:#E3BE8A;--sky:#D8D2C4;--bg:#F2ECDC;--fill:#00602F;--flag:linear-gradient(100deg,#CE1126 12%,transparent 12%),linear-gradient(#000 0.0% 33.3%,#fff 33.3% 66.7%,#007A3D 66.7% 100.0%)}
+[data-theme=ko-KP]{--duck:#EF8A8A;--pink:#E5C9A0;--sky:#9EB9E0;--bg:#E3EAF5;--fill:#024FA2;--flag:linear-gradient(#024FA2 17%,#fff 17% 23%,#ED1C27 23% 77%,#fff 77% 83%,#024FA2 83%);--mark:"★";--markc:#fff}
 /* 스타트렉 테마: 검은 우주선 화면에 굽은 주황색 틀. 배치와 기능은 같다 */
-[data-theme=startrek]{color-scheme:dark;--sky:#7788CC;--grout:#1C1C33;--pink:#CC88BB;--duck:#FF9933;--ink:#FFCC99;--glove:#FF7766;--panel:#000;--on:#000;--fill:#FF9933;--onfill:#000;
+[data-theme=tlh]{color-scheme:dark;--sky:#7788CC;--grout:#1C1C33;--pink:#CC88BB;--duck:#FF9933;--ink:#FFCC99;--glove:#FF7766;--panel:#000;--on:#000;--fill:#FF9933;--onfill:#000;
  --font:"Bahnschrift SemiCondensed","Bahnschrift","Avenir Next Condensed","Arial Narrow","Malgun Gothic",system-ui,sans-serif}
-[data-theme=startrek] body{background:#000}
-[data-theme=startrek] h1,[data-theme=startrek] h2{color:var(--duck);font-weight:600;letter-spacing:0}
-[data-theme=startrek] .basin{border:0 solid var(--duck);border-top-width:18px;border-inline-start-width:34px;border-bottom:18px solid var(--pink);border-radius:0;border-start-start-radius:52px;border-end-start-radius:52px;padding:20px 24px 20px 28px}
-[data-theme=startrek] .name{border-radius:18px;box-shadow:none}
-[data-theme=startrek] .tiles i{box-shadow:none}
-[data-theme=startrek] .tiles i:first-child{border-radius:18px 0 0 18px}
-[data-theme=startrek] .tiles i:last-child{border-radius:0 18px 18px 0}
-[data-theme=startrek] .grip::before{box-shadow:0 0 0 2px #000}
-[data-theme=startrek] .grip::after{background:#000;box-shadow:0 0 0 2px #000}
-[data-theme=startrek] button.b{border-radius:20px}
-[data-theme=startrek] .sys{border-radius:0 20px 20px 0}
+[data-theme=tlh] body{background:#000}
+[data-theme=tlh] h1,[data-theme=tlh] h2{color:var(--duck);font-weight:600;letter-spacing:0}
+[data-theme=tlh] .basin{border:0 solid var(--duck);border-top-width:18px;border-inline-start-width:34px;border-bottom:18px solid var(--pink);border-radius:0;border-start-start-radius:52px;border-end-start-radius:52px;padding:20px 24px 20px 28px}
+[data-theme=tlh] .name{border-radius:18px;box-shadow:none}
+[data-theme=tlh] .tiles i{box-shadow:none}
+[data-theme=tlh] .tiles i:first-child{border-radius:18px 0 0 18px}
+[data-theme=tlh] .tiles i:last-child{border-radius:0 18px 18px 0}
+[data-theme=tlh] .grip::before{box-shadow:0 0 0 2px #000}
+[data-theme=tlh] .grip::after{background:#000;box-shadow:0 0 0 2px #000}
+[data-theme=tlh] button.b{border-radius:20px}
+[data-theme=tlh] .sys{border-radius:0 20px 20px 0}
 @media(prefers-reduced-motion:no-preference){header img.hop{animation:hop .45s}@keyframes hop{40%{transform:translateY(-18px) rotate(-6deg)}}}
 </style>
 <main>
-<header><img id="duck" alt=""><div><h1 data-t="title"></h1><p id="status"></p></div>
+<header><button type="button" class="duck" id="egg"><img id="duck" alt=""></button><div class="title"><h1 data-t="title"></h1><p id="status"></p></div>
  <div class="prefs"><label><span data-t="language"></span><select id="lang"></select></label>
- <label id="themeBox" hidden><span data-t="theme"></span><select id="theme"><option value="" data-t="themeDefault"></option><option value="startrek">Star Trek</option></select></label></div></header>
+ <label id="themeBox" hidden><span data-t="theme"></span><select id="theme"><option value="" data-t="themeDefault"></option></select></label></div></header>
 <form class="basin" id="f" novalidate>
  <p class="note" id="note"></p>
  <div id="week"></div>
@@ -109,7 +146,8 @@ button.b:active{transform:translateY(2px)}
 <script>
 const $=id=>document.getElementById(id), key=new URLSearchParams(location.search).get('key'), url=p=>p+'?key='+encodeURIComponent(key);
 const ORDER=[1,2,3,4,5,6,0], FIELDS=['start','lunchStart','lunchEnd','end'];
-let T={}, trek=false; // T는 지금 언어의 문구
+let T={}, open=[], quack=0; // open은 테마가 열린 언어들
+// T는 지금 언어의 문구
 const toMin=s=>{const [h,m]=s.split(':').map(Number);return h*60+m}, toStr=m=>String(m/60|0).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
 const color={off:'var(--sky)',lunch:'var(--pink)',work:'var(--duck)'};
 const page=document.querySelector('main');
@@ -122,8 +160,10 @@ function wrap(){
  resizeTo(w,h);moveTo((screen.availLeft||0)+(screen.availWidth-w)/2,(screen.availTop||0)+(screen.availHeight-h)/2);fit()}
 addEventListener('resize',fit);
 let info={}, days=[], sel=1, duckNow='';
-const fields=d=>d.lunch?['start','lunchStart','lunchEnd','end']:['start','end'];
-const phase=(d,m)=>{if(!d.on||m<toMin(d.start)||m>=toMin(d.end))return'off';return d.lunch&&m>=toMin(d.lunchStart)&&m<toMin(d.lunchEnd)?'lunch':'work'};
+// 북한말에는 점심시간이 없다. 실제 판정(core)도 같다.
+const noLunch=()=>$('lang').value==='ko-KP', eats=d=>d.lunch&&!noLunch();
+const fields=d=>eats(d)?['start','lunchStart','lunchEnd','end']:['start','end'];
+const phase=(d,m)=>{if(!d.on||m<toMin(d.start)||m>=toMin(d.end))return'off';return eats(d)&&m>=toMin(d.lunchStart)&&m<toMin(d.lunchEnd)?'lunch':'work'};
 async function api(p,body){
  const r=await fetch(url('/api/'+p),body===undefined?{}:{method:'POST',body:JSON.stringify(body)});
  const j=await r.json().catch(()=>({})); if(!r.ok) throw Error((j.day>=0?T.days[j.day]+': ':'')+(T[j.error]||T.saveFailed)); return j}
@@ -141,7 +181,7 @@ for(const f of FIELDS){
  const g=document.createElement('button');g.type='button';g.className='grip';g.setAttribute('role','slider');g.setAttribute('aria-valuemin',0);g.setAttribute('aria-valuemax',1435);
  const move=m=>{
   const d=days[sel], fs=fields(d), i=fs.indexOf(f), lo=i?toMin(d[fs[i-1]])+5:0, hi=i<fs.length-1?toMin(d[fs[i+1]])-5:1435;
-  d[f]=toStr(Math.min(hi,Math.max(lo,Math.round(m/5)*5)));say('');draw()};
+  d[f]=toStr(Math.min(hi,Math.max(lo,Math.round(m/5)*5)));draw();meddle()};
  g.onpointerdown=e=>{g.setPointerCapture(e.pointerId);g.onpointermove=e=>{const r=g.parentNode.getBoundingClientRect();move((e.clientX-r.left)/r.width*1440)}};
  g.onpointerup=g.onpointercancel=()=>g.onpointermove=null;
  g.onkeydown=e=>{const s={ArrowLeft:-5,ArrowDown:-5,ArrowRight:5,ArrowUp:5,PageDown:-60,PageUp:60}[e.key];if(s){e.preventDefault();move(toMin(days[sel][f])+s)}};
@@ -161,11 +201,11 @@ function draw(){
  const d=days[sel], band=rows[sel].querySelector('.band');
  for(const f in grips){const g=grips[f];
   if(d.on&&fields(d).includes(f)){if(g.parentNode!==band)band.append(g);g.style.left=toMin(d[f])/14.4+'%';g.setAttribute('aria-valuenow',toMin(d[f]));g.setAttribute('aria-valuetext',d[f])}else g.remove()}
- $('title').textContent=T.days[sel];$('on').checked=d.on;$('lunch').checked=d.lunch;$('lunch').disabled=!d.on;
- for(const f of FIELDS){if(document.activeElement!==$(f))$(f).value=d[f];$(f).disabled=!d.on||!d.lunch&&f.startsWith('lunch')}
+ $('title').textContent=T.days[sel];$('on').checked=d.on;$('lunch').checked=eats(d);$('lunch').disabled=!d.on;
+ for(const f of FIELDS){if(document.activeElement!==$(f))$(f).value=d[f];$(f).disabled=!d.on||!eats(d)&&f.startsWith('lunch')}
  const p=phase(days[today],min);
  rows[today].querySelector('.band').append(now);now.style.left=min/14.4+'%';
- if(p!==duckNow){duckNow=p;$('icon').href=$('duck').src=now.src=url('/duck/'+p)}
+ if(p!==duckNow){duckNow=p;$('icon').href=now.src=url('/duck/'+p);portrait()}
  $('status').textContent=info.policy?T.policy:{work:T.nowWork,lunch:T.nowLunch,off:T.nowOff}[p]}
 
 function system(){
@@ -177,19 +217,21 @@ function system(){
 async function save(){
  const empty=ORDER.find(i=>days[i].on&&fields(days[i]).some(f=>!days[i][f]));
  if(empty!==undefined)throw Error(T.days[empty]+': '+T.errTime);
- await api('save',{settings:{days,lang:$('lang').value,theme:$('theme').value,trek},autoStart:$('autoStart').checked});
- say(T.saved);$('duck').classList.remove('hop');void $('duck').offsetWidth;$('duck').classList.add('hop')}
+ await api('save',{settings:{days,lang:$('lang').value,theme:$('theme').value,unlocked:open.join()},autoStart:$('autoStart').checked});
+ say(T.saved);hop()}
 $('f').onsubmit=e=>{e.preventDefault();save().catch(e=>say(e.message,true))};
 for(const f of FIELDS){
- $(f).oninput=()=>{if($(f).value){days[sel][f]=$(f).value;say('');draw()}};
+ $(f).oninput=()=>{if($(f).value){days[sel][f]=$(f).value;draw();meddle()}};
  $(f).onblur=()=>{$(f).value=days[sel][f]}} // 비워 두면 원래 시각으로
-$('on').onchange=()=>{days[sel].on=$('on').checked;say('');draw()};
-$('lunch').onchange=()=>{const d=days[sel];d.lunch=$('lunch').checked;
+$('on').onchange=()=>{days[sel].on=$('on').checked;draw();meddle()};
+$('lunch').onchange=()=>{const d=days[sel];
+ if(noLunch()){$('lunch').checked=false;say(T.eggRule,true);return}
+ d.lunch=$('lunch').checked;
  // 짧은 날에 점심을 켜면 근무 시간 한가운데에 넣는다
  if(d.lunch&&!(d.start<d.lunchStart&&d.lunchStart<d.lunchEnd&&d.lunchEnd<d.end)){
   const a=toMin(d.start), w=toMin(d.end)-a, len=Math.min(60,Math.floor(w/15)*5), s=a+Math.round((w-len)/10)*5;
   if(len>0){d.lunchStart=toStr(s);d.lunchEnd=toStr(s+len)}}
- say('');draw()};
+ draw();meddle()};
 $('copy').onclick=()=>{for(let i=1;i<6;i++)days[i]={...days[sel]};draw();say(T.copied)};
 
 // 언어를 고르면 바로 보여 주고, 저장을 눌러야 트레이에도 적용된다.
@@ -197,25 +239,41 @@ async function language(){
  const code=$('lang').value||info.systemLang, r=await fetch(url('/lang/'+code));
  if(!r.ok)throw Error(T.lost);
  T=await r.json();
- document.documentElement.lang=code;document.documentElement.dir=code==='ar'?'rtl':'ltr';document.title=T.title;
+ document.documentElement.lang=code;document.documentElement.dir=code==='ar'?'rtl':'ltr';document.title=T.title;$('egg').setAttribute('aria-label',T.title);
  for(const el of document.querySelectorAll('[data-t]'))el.textContent=T[el.dataset.t];
  $('lang').options[0].textContent=T.systemLang;
  for(const i of ORDER){const b=rows[i].querySelector('.name');b.textContent=T.daysShort[i];b.setAttribute('aria-label',T.days[i])}
  for(const f of FIELDS)grips[f].setAttribute('aria-label',T[f]);
  $('note').textContent=T[info.warning]||'';system()}
-function theme(){$('themeBox').hidden=!trek;document.documentElement.dataset.theme=$('theme').value}
-$('lang').onchange=()=>{
- // 클링온어를 고르면 스타트렉 테마가 켜지고, 그 뒤로는 어느 언어에서나 고를 수 있다
- if($('lang').value==='tlh'){trek=true;$('theme').value='startrek'}
- theme();language().then(()=>{say('');draw();wrap()}).catch(e=>say(e.message||T.lost,true))};
+// 테마가 있으면 그 나라 음식을 먹는 오리, 없으면 지금 시간대의 오리
+function portrait(){const t=$('theme').value;$('duck').src=url(t?'/meal/'+t:'/duck/'+duckNow)}
+function theme(){
+ const v=$('theme').value, d=document.documentElement;
+ $('theme').replaceChildren(new Option(T.themeDefault||'',''),...info.langs.filter(([c])=>open.includes(c)).map(([c,n])=>new Option(c==='tlh'?'Star Trek':n,c)));
+ $('theme').value=v;$('themeBox').hidden=!open.length;d.dataset.theme=v;d.toggleAttribute('data-flag',!!v&&v!=='tlh');if(duckNow)portrait()}
+function hop(){$('duck').classList.remove('hop');void $('duck').offsetWidth;$('duck').classList.add('hop')}
+// 오리를 누르면 그 언어로 한마디 한다
+$('egg').onclick=()=>{hop();say(T.egg[quack++%T.egg.length])};
+// 근무표를 고치다 조건에 맞으면 그 나라다운 참견을 한다
+const len=d=>toMin(d.lunchEnd)-toMin(d.lunchStart), late=d=>d.end>='19:00', early=d=>d.start<'08:00', skip=d=>!d.lunch, quick=d=>d.lunch&&len(d)<=60;
+const RULES={ko:late,en:skip,ja:late,'zh-CN':late,'zh-TW':skip,es:d=>d.lunch&&d.lunchStart<'14:00',fr:quick,de:d=>toMin(d.start)%15,it:quick,pt:late,ru:early,uk:()=>sel%6===0,pl:early,nl:skip,tr:skip,vi:d=>d.lunch&&len(d)<60,id:late,th:skip,hi:late,ar:skip,tlh:skip};
+function meddle(){const d=days[sel], f=RULES[document.documentElement.lang];say(d.on&&f&&f(d)?T.eggRule:'')}
+$('lang').onchange=async()=>{
+ // 언어를 직접 고르면 그 나라 테마가 열리고, 그 뒤로는 어느 언어에서나 고를 수 있다
+ const c=$('lang').value, fresh=c&&!open.includes(c);
+ if(fresh)open.push(c);
+ try{
+  await language();theme();if(c)$('theme').value=c;theme();
+  draw();say(fresh?T.unlocked:'');wrap()
+ }catch(e){say(e.message||T.lost,true)}};
 $('theme').onchange=()=>{theme();say('');wrap()};
 
 api('state').then(async s=>{
  info=s;days=s.settings.days;for(const d of days){d.start=d.start||'09:00';d.end=d.end||'18:00';d.lunchStart=d.lunchStart||'12:00';d.lunchEnd=d.lunchEnd||'13:00'}
  sel=new Date().getDay();$('autoStart').checked=s.autoStart;
  $('lang').append(new Option('',''),...s.langs.map(([c,n])=>new Option(n,c)));
- $('lang').value=s.settings.lang||'';$('theme').value=s.settings.theme||'';trek=!!s.settings.trek;theme();
- await language();draw();wrap();setInterval(draw,20000)}).catch(e=>say(e.message,true));
+ $('lang').value=s.settings.lang||'';open=(s.settings.unlocked||'').split(',').filter(Boolean);
+ await language();theme();$('theme').value=s.settings.theme||'';theme();draw();wrap();setInterval(draw,20000)}).catch(e=>say(e.message,true));
 setInterval(()=>fetch(url('/api/ping'),{method:'POST'}).catch(()=>say(T.lost,true)),30000);
 addEventListener('pagehide',()=>navigator.sendBeacon(url('/api/bye')));
 </script>

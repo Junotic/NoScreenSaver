@@ -80,5 +80,11 @@
  "errTime": "Zeiten bitte wie 09:00 eingeben",
  "errFile": "Die Einstellungsdatei war nicht lesbar, es gelten die Standardwerte.",
  "theme": "Design",
- "themeDefault": "Standard"
+ "themeDefault": "Standard",
+ "unlocked": "Neues Design freigeschaltet. Speichern, um es zu behalten.",
+ "egg": [
+  "Ente: Bitte einmal stoßlüften.",
+  "Ente: Mahlzeit!"
+ ],
+ "eggRule": "Krumme Anfangszeit? Die Ente hat das vermerkt. In dreifacher Ausfertigung."
 }

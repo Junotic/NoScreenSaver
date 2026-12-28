@@ -11,7 +11,7 @@ import (
 var files embed.FS
 
 // Codes는 설정 화면에 보이는 순서다.
-var Codes = []string{"ko", "en", "ja", "zh-CN", "zh-TW", "es", "fr", "de", "it", "pt", "ru", "uk", "pl", "nl", "tr", "vi", "id", "th", "hi", "ar", "tlh"}
+var Codes = []string{"ko", "en", "ja", "zh-CN", "zh-TW", "es", "fr", "de", "it", "pt", "ru", "uk", "pl", "nl", "tr", "vi", "id", "th", "hi", "ar", "tlh", "ko-KP"}
 
 const fallback = "en"
 
@@ -63,6 +63,9 @@ func match(tag string) string {
 			}
 		}
 		return "zh-CN"
+	}
+	if tag == "ko-kp" {
+		return "ko-KP"
 	}
 	for _, c := range Codes {
 		if c == base {

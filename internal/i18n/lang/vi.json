@@ -80,5 +80,11 @@
  "errTime": "Nhập giờ theo dạng 09:00",
  "errFile": "Không đọc được tệp cài đặt nên đang dùng giá trị mặc định.",
  "theme": "Giao diện",
- "themeDefault": "Mặc định"
+ "themeDefault": "Mặc định",
+ "unlocked": "Đã mở khóa giao diện mới. Lưu để giữ lại.",
+ "egg": [
+  "Vịt: Ăn cơm chưa? Phở cũng được.",
+  "Vịt: Tới liền, 5 phút nữa! (Còn chưa ra khỏi ao.)"
+ ],
+ "eggRule": "Nghỉ trưa ngắn vậy sao kịp ngủ trưa?"
 }

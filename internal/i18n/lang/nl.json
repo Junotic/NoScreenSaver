@@ -80,5 +80,11 @@
  "errTime": "Voer tijden in als 09:00",
  "errFile": "Het instellingenbestand was niet leesbaar, de standaardwaarden worden gebruikt.",
  "theme": "Thema",
- "themeDefault": "Standaard"
+ "themeDefault": "Standaard",
+ "unlocked": "Nieuw thema ontgrendeld. Sla op om het te houden.",
+ "egg": [
+  "Eend: doe maar gewoon, dan kwaak je al gek genoeg.",
+  "Eend: regen? Heerlijk fietsweer."
+ ],
+ "eggRule": "Geen lunch? Zelfs geen boterham met kaas?"
 }

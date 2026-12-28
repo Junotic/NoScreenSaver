@@ -80,5 +80,11 @@
  "errTime": "Saisissez les heures sous la forme 09:00",
  "errFile": "Le fichier de réglages est illisible, les valeurs par défaut sont utilisées.",
  "theme": "Thème",
- "themeDefault": "Par défaut"
+ "themeDefault": "Par défaut",
+ "unlocked": "Nouveau thème débloqué. Enregistrez pour le garder.",
+ "egg": [
+  "Canard : pain au chocolat ou chocolatine ? Je ne me mouille pas.",
+  "Canard : je ne râle pas, je commente."
+ ],
+ "eggRule": "Une heure pour déjeuner ? C'est à peine l'entrée."
 }
