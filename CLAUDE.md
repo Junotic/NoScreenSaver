@@ -57,3 +57,5 @@ go run github.com/tc-hib/go-winres@v0.3.3 make --arch amd64,arm64   # 아이콘�
 ```
 
 시험용 옵션: `--now=12:58`로 시각을 가정한다. macOS 코드는 cgo라 GitHub Actions에서만 빌드된다.
+
+릴리스: `packaging/release-notes.md`와 `winres/winres.json`의 버전을 고치고 `go-winres`를 다시 실행한 뒤 `v1.2.3` 형식의 태그를 푸시한다. `release.yml`이 OS별 파일을 올린다. macOS 작업만 실패하면 그 작업만 다시 실행한다.

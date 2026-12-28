@@ -7,52 +7,53 @@
 <style>
 :root{--sky:#8CCBDD;--grout:#E9F4F5;--pink:#F2A7B5;--duck:#FFD23F;--ink:#17343D;--glove:#C4321E}
 *{box-sizing:border-box}
+html,body{height:100%;overflow:hidden}
 body{margin:0;color:var(--ink);font:17px/1.6 "Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;
  background:linear-gradient(var(--grout) 3px,transparent 3px) 0 0/56px 56px,linear-gradient(90deg,var(--grout) 3px,transparent 3px) 0 0/56px 56px,#B9DFE9}
-main{max-width:960px;margin:0 auto;padding:36px 24px 100px}
-header{display:flex;align-items:end;gap:20px;margin-bottom:24px}
-header img{width:96px;height:96px;image-rendering:pixelated}
-h1{font-size:40px;line-height:1.15;letter-spacing:-.03em;margin:0;font-weight:800}
-header p{margin:4px 0 0;font-size:18px}
-.basin{background:#fff;border-radius:10px 10px 44px 44px;border-bottom:10px solid #D3E6EA;padding:28px 36px 36px}
+/* 폭은 고정하고, 창이 작으면 fit()이 통째로 줄인다. 그래서 스크롤이 생기지 않는다 */
+main{width:960px;margin:0 auto;padding:18px 0 20px}
+header{display:flex;align-items:end;gap:16px;margin:0 8px 14px}
+header img{width:64px;height:64px;image-rendering:pixelated}
+h1{font-size:32px;line-height:1.15;letter-spacing:-.03em;margin:0;font-weight:800}
+header p{margin:0}
+.basin{background:#fff;border-radius:10px 10px 44px 44px;border-bottom:10px solid #D3E6EA;padding:22px 32px 24px}
 /* 일주일을 타일 벽으로. 한 줄이 하루, 타일 한 장이 30분 */
 #week{display:grid;gap:4px}
 .day{display:grid;grid-template-columns:48px 1fr 132px;gap:12px;align-items:center;cursor:pointer}
-.name{font:inherit;font-weight:700;width:48px;height:44px;padding:0;border:0;color:var(--ink);background:var(--sky);box-shadow:inset 3px 3px 0 #ffffff80,inset -3px -3px 0 #17343d26;cursor:pointer}
+.name{font:inherit;font-weight:700;width:48px;height:36px;padding:0;border:0;color:var(--ink);background:var(--sky);box-shadow:inset 3px 3px 0 #ffffff80,inset -3px -3px 0 #17343d26;cursor:pointer}
 .day.on .name{background:var(--duck)}
 .sum{font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap}
-.band{position:relative;height:44px;touch-action:none;user-select:none}
+.band{position:relative;height:36px;touch-action:none;user-select:none}
 .tiles{display:grid;grid-template-columns:repeat(48,1fr);gap:2px;height:100%}
 .tiles i{background:var(--sky);box-shadow:inset 1px 1px 0 #ffffff80,inset -1px -1px 0 #17343d26}
 .day:not(.sel) .tiles{opacity:.62}
 .day.sel .sum{font-weight:700}
-.now{position:absolute;top:2px;width:40px;height:40px;margin-left:-20px;image-rendering:pixelated;pointer-events:none;z-index:1}
-.grip{position:absolute;top:-4px;width:26px;height:52px;margin-left:-13px;border:0;padding:0;background:none;cursor:ew-resize;z-index:2}
+.now{position:absolute;top:2px;width:32px;height:32px;margin-left:-16px;image-rendering:pixelated;pointer-events:none;z-index:1}
+.grip{position:absolute;top:-4px;width:26px;height:44px;margin-left:-13px;border:0;padding:0;background:none;cursor:ew-resize;z-index:2}
 .grip::before{content:"";position:absolute;inset:0 10px;background:var(--ink);border-radius:3px}
-.grip::after{content:"";position:absolute;left:4px;right:4px;top:17px;height:18px;background:#fff;border:3px solid var(--ink);border-radius:4px}
+.grip::after{content:"";position:absolute;left:4px;right:4px;top:13px;height:18px;background:#fff;border:3px solid var(--ink);border-radius:4px}
 .hours{display:flex;justify-content:space-between;font-size:14px;margin:4px 144px 0 60px}
-fieldset{border:0;padding:0;margin:26px 0 0;min-width:0}
-legend{font-size:22px;font-weight:800;padding:0;margin-bottom:10px}
-.checks{display:flex;flex-wrap:wrap;gap:8px 28px}
+h2{font-size:22px;line-height:1.3;margin:0;min-width:72px}
+.edit{display:flex;gap:28px;align-items:center;margin-top:16px}
+.edit button{margin-left:auto}
 .check{display:flex;gap:10px;align-items:start;cursor:pointer}
 .check input{width:22px;height:22px;margin:3px 0 0;accent-color:var(--ink);flex:none}
-.times{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin:14px 0 18px}
+.times{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin:10px 0 0}
 .times label{font-weight:600}
 input[type=time]{display:block;font:inherit;color:inherit;width:100%;padding:8px 10px;margin-top:4px;border:2px solid var(--ink);border-radius:4px;background:#fff}
 input:disabled{opacity:.4}
-.sys{margin-top:30px;padding:16px 20px;background:var(--grout);border-radius:4px}
+.sys{margin-top:18px;padding:12px 18px;background:var(--grout);border-radius:4px}
 .sys b{display:block}
-.note{margin:0 0 20px;padding:12px 16px;background:var(--duck);border-radius:4px}
+.note{margin:0 0 14px;padding:8px 14px;background:var(--duck);border-radius:4px}
 .note:empty{display:none}
 small{display:block;font-size:15px;line-height:1.5}
-.bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:28px}
-button.b{font:inherit;font-weight:700;padding:10px 22px;border:2px solid var(--ink);border-radius:4px;background:#fff;color:var(--ink);cursor:pointer}
+.bar{display:flex;gap:16px;align-items:center;margin-top:16px}
+.bar .check{margin-left:auto}
+button.b{font:inherit;font-weight:700;padding:6px 18px;border:2px solid var(--ink);border-radius:4px;background:#fff;color:var(--ink);cursor:pointer}
 button.main{background:var(--ink);color:#fff}
 button.b:active{transform:translateY(2px)}
 #msg{font-weight:600}#msg.bad{color:var(--glove)}
 :focus-visible{outline:4px solid var(--glove);outline-offset:2px;z-index:3}
-@media(max-width:700px){main{padding:24px 12px 80px}.basin{padding:20px 14px 28px}.times{grid-template-columns:1fr 1fr}h1{font-size:32px}header img{width:72px;height:72px}
- .day{grid-template-columns:44px 1fr;gap:2px 8px}.name{width:44px}.sum{grid-column:2;margin-bottom:6px}.tiles{gap:1px}.hours{margin:0 0 0 52px}}
 @media(prefers-reduced-motion:no-preference){header img.hop{animation:hop .45s}@keyframes hop{40%{transform:translateY(-18px) rotate(-6deg)}}}
 </style>
 <main>
@@ -61,23 +62,22 @@ button.b:active{transform:translateY(2px)}
  <p class="note" id="note"></p>
  <div id="week"></div>
  <div class="hours" aria-hidden="true"><span>0시</span><span>6시</span><span>12시</span><span>18시</span><span>24시</span></div>
- <fieldset><legend id="title"></legend>
-  <div class="checks">
-   <label class="check"><input type="checkbox" id="on"><span>오리 출근하는 날</span></label>
-   <label class="check"><input type="checkbox" id="lunch"><span>점심시간 있음</span></label>
-  </div>
-  <div class="times">
-   <label>출근<input type="time" id="start"></label>
-   <label>점심 시작<input type="time" id="lunchStart"></label>
-   <label>점심 끝<input type="time" id="lunchEnd"></label>
-   <label>퇴근<input type="time" id="end"></label>
-  </div>
+ <div class="edit">
+  <h2 id="title"></h2>
+  <label class="check"><input type="checkbox" id="on"><span>오리 출근하는 날</span></label>
+  <label class="check"><input type="checkbox" id="lunch"><span>점심시간 있음</span></label>
   <button class="b" type="button" id="copy">이 시간을 월~금에 똑같이 적용</button>
- </fieldset>
- <div class="sys"><b>업무시간이 아닐 때는 시스템 설정을 따릅니다</b><span id="sys"></span></div>
- <fieldset><label class="check"><input type="checkbox" id="autoStart"><span>컴퓨터를 켜면 오리도 출근<small>로그인할 때 자동으로 실행합니다.</small></span></label></fieldset>
- <small style="margin-top:18px">업무시간에는 자리를 비워도 화면이 켜져 있습니다. 자리를 뜰 때는 화면을 직접 잠가 주세요. Windows에서는 Win+L입니다.</small>
- <div class="bar"><button class="b main">저장</button><span id="msg" role="status"></span></div>
+ </div>
+ <div class="times">
+  <label>출근<input type="time" id="start"></label>
+  <label>점심 시작<input type="time" id="lunchStart"></label>
+  <label>점심 끝<input type="time" id="lunchEnd"></label>
+  <label>퇴근<input type="time" id="end"></label>
+ </div>
+ <div class="sys"><b>업무시간이 아닐 때는 시스템 설정을 따릅니다</b><small id="sys"></small>
+  <small>업무시간에는 자리를 비워도 화면이 켜져 있으니, 자리를 뜰 때는 직접 잠가 주세요. Windows에서는 Win+L입니다.</small></div>
+ <div class="bar"><button class="b main">저장</button><span id="msg" role="status"></span>
+  <label class="check"><input type="checkbox" id="autoStart"><span>컴퓨터를 켜면 오리도 출근 (자동 실행)</span></label></div>
 </form>
 </main>
 <script>
@@ -85,15 +85,22 @@ const $=id=>document.getElementById(id), key=new URLSearchParams(location.search
 const NAMES='일월화수목금토', ORDER=[1,2,3,4,5,6,0], label={start:'출근',lunchStart:'점심 시작',lunchEnd:'점심 끝',end:'퇴근'};
 const toMin=s=>{const [h,m]=s.split(':').map(Number);return h*60+m}, toStr=m=>String(m/60|0).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
 const color={off:'var(--sky)',lunch:'var(--pink)',work:'var(--duck)'}, ducks={work:'일하는 오리',lunch:'밥 먹는 오리',off:'목욕하는 오리'};
-// 앱 창으로 열렸을 때만 듣는다. 브라우저 탭에서는 아무 일도 없다.
-{const w=Math.min(1000,screen.availWidth), h=Math.min(1180,screen.availHeight);resizeTo(w,h);moveTo((screen.availLeft||0)+(screen.availWidth-w)/2,(screen.availTop||0)+(screen.availHeight-h)/2)}
+const page=document.querySelector('main');
+// 내용이 창보다 크면 통째로 줄인다.
+function fit(){page.style.zoom=1;page.style.zoom=Math.min(1,innerWidth/(page.offsetWidth+32),innerHeight/page.offsetHeight)}
+// 앱 창으로 열렸으면 창을 내용 크기에 맞춘다. 브라우저 탭에서는 창 크기가 바뀌지 않는다.
+function wrap(){
+ page.style.zoom=1;
+ const w=Math.min(screen.availWidth,page.offsetWidth+40+outerWidth-innerWidth), h=Math.min(screen.availHeight,page.offsetHeight+outerHeight-innerHeight);
+ resizeTo(w,h);moveTo((screen.availLeft||0)+(screen.availWidth-w)/2,(screen.availTop||0)+(screen.availHeight-h)/2);fit()}
+addEventListener('resize',fit);
 let info={}, days=[], sel=1, duckNow='';
 const fields=d=>d.lunch?['start','lunchStart','lunchEnd','end']:['start','end'];
 const phase=(d,m)=>{if(!d.on||m<toMin(d.start)||m>=toMin(d.end))return'off';return d.lunch&&m>=toMin(d.lunchStart)&&m<toMin(d.lunchEnd)?'lunch':'work'};
 async function api(p,body){
  const r=await fetch(url('/api/'+p),body===undefined?{}:{method:'POST',body:JSON.stringify(body)});
  const j=await r.json().catch(()=>({})); if(!r.ok) throw Error(j.error||'저장하지 못했습니다'); return j}
-function say(t,bad){$('msg').textContent=t;$('msg').className=bad?'bad':''}
+function say(t,bad){$('msg').textContent=t;$('msg').className=bad?'bad':'';fit()}
 
 const rows={};
 for(const i of ORDER){
@@ -162,7 +169,7 @@ $('copy').onclick=()=>{for(let i=1;i<6;i++)days[i]={...days[sel]};draw();say('�
 api('state').then(s=>{
  info=s;days=s.settings.days;for(const d of days){d.start=d.start||'09:00';d.end=d.end||'18:00';d.lunchStart=d.lunchStart||'12:00';d.lunchEnd=d.lunchEnd||'13:00'}
  sel=new Date().getDay();$('autoStart').checked=s.autoStart;$('note').textContent=s.warning;
- system();draw();setInterval(draw,20000)}).catch(e=>say(e.message,true));
+ system();draw();wrap();setInterval(draw,20000)}).catch(e=>say(e.message,true));
 setInterval(()=>fetch(url('/api/ping'),{method:'POST'}).catch(()=>say('설정 창 연결이 끊겼습니다. 이 창을 닫고 트레이의 오리를 다시 눌러 주세요.',true)),30000);
 addEventListener('pagehide',()=>navigator.sendBeacon(url('/api/bye')));
 </script>

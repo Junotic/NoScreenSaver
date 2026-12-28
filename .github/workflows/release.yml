@@ -1,0 +1,65 @@
+# v1.2.3 형식의 태그를 올리면 OS별 파일을 만들어 릴리스에 올린다.
+name: release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+defaults:
+  run:
+    shell: bash
+env:
+  GH_TOKEN: ${{ github.token }}
+jobs:
+  windows-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+      - run: go test ./...
+      - name: 빌드
+        env:
+          CGO_ENABLED: "0"
+        run: |
+          mkdir out
+          for arch in amd64 arm64; do
+            name=${arch/amd64/x64}
+            GOOS=windows GOARCH=$arch go build -trimpath -ldflags "-s -w -H windowsgui" -o "win-$arch/NoScreenSaver.exe" .
+            GOOS=linux GOARCH=$arch go build -trimpath -ldflags "-s -w" -o "linux-$arch/noscreensaver" .
+            cp THIRD_PARTY_LICENSES.txt "win-$arch/"
+            cp THIRD_PARTY_LICENSES.txt "linux-$arch/"
+            (cd "win-$arch" && zip -q "../out/NoScreenSaver-windows-$name.zip" *)
+            tar -C "linux-$arch" -czf "out/NoScreenSaver-linux-$name.tar.gz" .
+          done
+      - run: gh release create "$GITHUB_REF_NAME" out/* --verify-tag --title "NoScreenSaver $GITHUB_REF_NAME" --notes-file packaging/release-notes.md
+  # macOS 장비는 오래 기다릴 수 있어 나머지를 먼저 공개하고 나중에 더한다.
+  macos:
+    needs: windows-linux
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+      - run: go test ./...
+      - name: 빌드
+        env:
+          CGO_ENABLED: "1"
+        run: |
+          app=NoScreenSaver.app/Contents
+          mkdir -p "$app/MacOS" "$app/Resources" icon.iconset
+          for arch in amd64 arm64; do
+            GOARCH=$arch go build -trimpath -ldflags "-s -w" -o "bin-$arch" .
+          done
+          lipo -create -output "$app/MacOS/noscreensaver" bin-amd64 bin-arm64
+          sed "s/VERSION/${GITHUB_REF_NAME#v}/" packaging/macos/Info.plist > "$app/Info.plist"
+          for s in 16 32 128 256; do sips -z $s $s docs/icon.png --out "icon.iconset/icon_${s}x${s}.png" >/dev/null; done
+          iconutil -c icns icon.iconset -o "$app/Resources/icon.icns"
+          cp THIRD_PARTY_LICENSES.txt "$app/Resources/"
+          codesign --force --sign - NoScreenSaver.app
+          codesign --verify --strict NoScreenSaver.app
+          "$app/MacOS/noscreensaver" --selftest
+          ditto -c -k --keepParent NoScreenSaver.app NoScreenSaver-macos.zip
+      - run: gh release upload "$GITHUB_REF_NAME" NoScreenSaver-macos.zip --clobber
