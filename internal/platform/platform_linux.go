@@ -15,7 +15,7 @@ import (
 
 const (
 	appName = "NoScreenSaver"
-	reason  = "업무시간이라 화면을 켜 둡니다"
+	reason  = "Work hours, keeping the screen on"
 )
 
 func Init() {}
@@ -70,6 +70,15 @@ func SetAwake(on bool) error {
 		return errors.New("이 데스크톱에서 화면을 켜 두는 방법을 찾지 못했습니다")
 	}
 	return nil
+}
+
+func Language() string {
+	for _, k := range []string{"LC_ALL", "LC_MESSAGES", "LANG"} {
+		if v := os.Getenv(k); v != "" {
+			return v
+		}
+	}
+	return ""
 }
 
 func Locked() bool {

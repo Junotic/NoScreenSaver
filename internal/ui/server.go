@@ -8,6 +8,8 @@ import (
 	"crypto/subtle"
 	_ "embed"
 	"encoding/json"
+	"errors"
+	"log"
 	"net"
 	"net/http"
 	"sync/atomic"
@@ -15,6 +17,7 @@ import (
 
 	"github.com/Junotic/NoScreenSaver/internal/art"
 	"github.com/Junotic/NoScreenSaver/internal/core"
+	"github.com/Junotic/NoScreenSaver/internal/i18n"
 	"github.com/Junotic/NoScreenSaver/internal/platform"
 )
 
@@ -29,19 +32,37 @@ type state struct {
 	DisplayOffKnown bool          `json:"displayOffKnown"`
 	Saver           bool          `json:"saver"`
 	SaverKnown      bool          `json:"saverKnown"`
-	Warning         string        `json:"warning"`
+	Warning         string        `json:"warning"` // 언어 파일의 문구 이름
+	SystemLang      string        `json:"systemLang"`
+	Langs           [][2]string   `json:"langs"` // 코드, 이름
 }
 
 // Handler는 시험할 수 있도록 서버와 분리했다. alive는 요청이 올 때마다, bye는 페이지가 닫힐 때 불린다.
 func Handler(key, host, path string, alive func(), bye func()) http.Handler {
 	mux := http.NewServeMux()
 	fail := func(w http.ResponseWriter, err error) {
+		// 페이지가 자기 언어로 보여 줄 수 있게 문구 이름과 요일을 준다.
+		code, day := "saveFailed", -1
+		var p *core.Problem
+		if errors.As(err, &p) {
+			code, day = p.Code, p.Day
+		} else {
+			log.Println("설정 저장 실패:", err)
+		}
 		w.WriteHeader(http.StatusBadRequest)
-		_ = json.NewEncoder(w).Encode(map[string]string{"error": err.Error()})
+		_ = json.NewEncoder(w).Encode(map[string]any{"error": code, "day": day})
 	}
 	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		_, _ = w.Write(page)
+	})
+	system, langs := i18n.Pick("", platform.Language()), [][2]string{}
+	for _, c := range i18n.Codes {
+		langs = append(langs, [2]string{c, i18n.Load(c).Name})
+	}
+	mux.HandleFunc("GET /lang/{code}", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		_, _ = w.Write(i18n.Raw(i18n.Pick(r.PathValue("code"), "")))
 	})
 	for name, s := range map[string]art.Sprite{"work": art.Helmet, "lunch": art.Spoon, "off": art.Tub} {
 		b := art.PNG(art.Icon(s, art.None, 4))
@@ -55,9 +76,11 @@ func Handler(key, host, path string, alive func(), bye func()) http.Handler {
 		off, offKnown := platform.DisplayOff()
 		saver, saverKnown := platform.OSSaver()
 		st := state{Settings: s, AutoStart: platform.AutoStart(), Policy: platform.PolicyManaged(),
-			DisplayOff: int(off.Seconds()), DisplayOffKnown: offKnown, Saver: saver, SaverKnown: saverKnown}
+			DisplayOff: int(off.Seconds()), DisplayOffKnown: offKnown, Saver: saver, SaverKnown: saverKnown,
+			SystemLang: system, Langs: langs}
 		if err != nil {
-			st.Warning = err.Error()
+			log.Println(err)
+			st.Warning = "errFile"
 		}
 		_ = json.NewEncoder(w).Encode(st)
 	})
@@ -85,7 +108,7 @@ func Handler(key, host, path string, alive func(), bye func()) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		// Host 검사는 외부 사이트가 DNS를 바꿔 접근하는 것을 막는다.
 		if r.Host != host || subtle.ConstantTimeCompare([]byte(r.URL.Query().Get("key")), []byte(key)) != 1 {
-			http.Error(w, "이 주소로는 열 수 없습니다. 트레이의 오리를 눌러 설정을 열어 주세요.", http.StatusForbidden)
+			http.Error(w, "Please open the settings by clicking the duck in the tray.", http.StatusForbidden)
 			return
 		}
 		h := w.Header()

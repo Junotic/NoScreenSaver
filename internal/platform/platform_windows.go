@@ -13,7 +13,7 @@ import (
 	"golang.org/x/sys/windows/registry"
 )
 
-const reason = "업무시간이라 화면을 켜 둡니다 (NoScreenSaver)"
+const reason = "NoScreenSaver: work hours, keeping the screen on"
 
 var (
 	user32   = windows.NewLazySystemDLL("user32.dll")
@@ -38,6 +38,13 @@ func Init() {
 	if pSetDpi.Find() == nil {
 		pSetDpi.Call(^uintptr(3)) // DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2 (-4)
 	}
+}
+
+func Language() string {
+	if l, err := windows.GetUserPreferredUILanguages(windows.MUI_LANGUAGE_NAME); err == nil && len(l) > 0 {
+		return l[0]
+	}
+	return ""
 }
 
 var powerReq uintptr

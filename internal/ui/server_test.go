@@ -30,6 +30,7 @@ func TestHandler(t *testing.T) {
 	}{
 		{"GET", ok, "/?key=k", "", 200},
 		{"GET", ok, "/duck/work?key=k", "", 200},
+		{"GET", ok, "/lang/tlh?key=k", "", 200},
 		{"GET", ok, "/", "", 403},
 		{"GET", ok, "/api/state?key=x", "", 403},
 		{"GET", "evil.example", "/?key=k", "", 403},

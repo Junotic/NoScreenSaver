@@ -20,10 +20,33 @@ type Day struct {
 }
 
 type Settings struct {
-	Days [7]Day `json:"days"` // 0=일 ... 6=토
+	Days  [7]Day `json:"days"`            // 0=일 ... 6=토
+	Lang  string `json:"lang,omitempty"`  // 비어 있으면 시스템 언어
+	Theme string `json:"theme,omitempty"` // 비어 있으면 기본 테마
+	// 클링온어를 한 번이라도 고르면 켜지고 다시 꺼지지 않는다. 켜져 있어야 스타트렉 테마를 쓸 수 있다.
+	Trek bool `json:"trek,omitempty"`
 }
 
-var dayNames = [7]string{"일", "월", "화", "수", "목", "금", "토"}
+const (
+	Klingon  = "tlh"
+	StarTrek = "startrek"
+)
+
+// Problem은 사용자에게 보여 줄 오류다. Code는 언어 파일의 문구 이름이다.
+type Problem struct {
+	Code string
+	Day  int // 0=일. 요일과 상관없으면 -1
+	Err  error
+}
+
+func (p *Problem) Error() string { return fmt.Sprintf("%s (요일 %d): %v", p.Code, p.Day, p.Err) }
+func (p *Problem) Unwrap() error { return p.Err }
+
+var (
+	errTime  = errors.New("errTime")
+	errOrder = errors.New("errOrder")
+	errEnd   = errors.New("errEnd")
+)
 
 func Defaults() Settings {
 	var s Settings
@@ -36,7 +59,7 @@ func Defaults() Settings {
 
 // ParseClock은 "HH:MM"을 자정부터의 분으로 바꾼다.
 func ParseClock(s string) (int, error) {
-	bad := fmt.Errorf("시각은 09:00처럼 적어 주세요: %q", s)
+	bad := fmt.Errorf("%w: %q", errTime, s)
 	if len(s) != 5 || s[2] != ':' {
 		return 0, bad
 	}
@@ -48,7 +71,7 @@ func ParseClock(s string) (int, error) {
 	h := int(s[0]-'0')*10 + int(s[1]-'0')
 	m := int(s[3]-'0')*10 + int(s[4]-'0')
 	if h > 23 || m > 59 {
-		return 0, fmt.Errorf("없는 시각입니다: %q", s)
+		return 0, bad
 	}
 	return h*60 + m, nil
 }
@@ -67,9 +90,9 @@ func (d Day) marks() ([]int, error) {
 		}
 		if i > 0 && m <= out[i-1] {
 			if d.Lunch {
-				return nil, errors.New("출근, 점심 시작, 점심 끝, 퇴근 순서로 시각을 맞춰 주세요")
+				return nil, errOrder
 			}
-			return nil, errors.New("퇴근은 출근보다 늦어야 합니다")
+			return nil, errEnd
 		}
 		out[i] = m
 	}
@@ -82,7 +105,12 @@ func (s Settings) Validate() error {
 			continue
 		}
 		if _, err := d.marks(); err != nil {
-			return fmt.Errorf("%s요일: %w", dayNames[i], err)
+			for _, code := range []error{errTime, errOrder, errEnd} {
+				if errors.Is(err, code) {
+					return &Problem{Code: code.Error(), Day: i, Err: err}
+				}
+			}
+			return err
 		}
 	}
 	return nil
@@ -104,14 +132,16 @@ func Load(path string) (Settings, error) {
 	}
 	if err != nil {
 		_ = os.Rename(path, path+".bad")
-		return Defaults(), fmt.Errorf("설정 파일을 읽지 못해 기본값을 씁니다: %w", err)
+		return Defaults(), &Problem{Code: "errFile", Day: -1, Err: err}
 	}
 	return s, nil
 }
 
 func parse(b []byte) (Settings, error) {
 	var f struct {
-		Days *[7]Day `json:"days"`
+		Days        *[7]Day `json:"days"`
+		Lang, Theme string
+		Trek        bool
 		// 첫 버전은 모든 요일이 같은 시간표였다.
 		WorkStart, LunchStart, LunchEnd, WorkEnd string
 		WorkDays                                 []int
@@ -120,7 +150,7 @@ func parse(b []byte) (Settings, error) {
 		return Settings{}, err
 	}
 	if f.Days != nil {
-		return Settings{Days: *f.Days}, nil
+		return Settings{Days: *f.Days, Lang: f.Lang, Theme: f.Theme, Trek: f.Trek}.unlock(), nil
 	}
 	if f.WorkStart == "" {
 		return Settings{}, errors.New("요일별 시간표가 없습니다")
@@ -137,12 +167,20 @@ func parse(b []byte) (Settings, error) {
 	return s, nil
 }
 
+func (s Settings) unlock() Settings {
+	s.Trek = s.Trek || s.Lang == Klingon
+	if s.Theme != StarTrek || !s.Trek {
+		s.Theme = ""
+	}
+	return s
+}
+
 // Save는 임시 파일에 쓴 뒤 교체한다.
 func Save(path string, s Settings) error {
 	if err := s.Validate(); err != nil {
 		return err
 	}
-	b, err := json.MarshalIndent(s, "", "  ")
+	b, err := json.MarshalIndent(s.unlock(), "", "  ")
 	if err != nil {
 		return err
 	}

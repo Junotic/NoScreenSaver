@@ -1,9 +1,9 @@
 package core
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
 	"time"
 )
@@ -74,7 +74,8 @@ func TestValidate(t *testing.T) {
 	} {
 		s := Defaults()
 		f(&s.Days[3])
-		if err := s.Validate(); err == nil || !strings.HasPrefix(err.Error(), "수요일: ") {
+		var p *Problem
+		if err := s.Validate(); !errors.As(err, &p) || p.Day != 3 {
 			t.Errorf("%d번 잘못된 설정: %v", i, err)
 		}
 		s.Days[3].On = false
@@ -132,4 +133,27 @@ func TestLoadSave(t *testing.T) {
 	if _, err := os.Stat(p + ".bad"); err != nil {
 		t.Fatal("손상된 파일을 보존해야 한다")
 	}
+}
+
+func TestTrekUnlock(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "s.json")
+	step := func(s Settings, theme string, trek bool) {
+		t.Helper()
+		if err := Save(path, s); err != nil {
+			t.Fatal(err)
+		}
+		got, err := Load(path)
+		if err != nil || got.Theme != theme || got.Trek != trek || got.Lang != s.Lang {
+			t.Errorf("%+v %v", got, err)
+		}
+	}
+	s := Defaults()
+	s.Theme = StarTrek
+	step(s, "", false) // 클링온어를 고른 적이 없으면 쓸 수 없다
+	s.Lang = Klingon
+	step(s, StarTrek, true)
+	s.Lang, s.Trek = "ko", true
+	step(s, StarTrek, true) // 다른 언어로 바꿔도 쓸 수 있다
+	s.Theme = ""
+	step(s, "", true)
 }

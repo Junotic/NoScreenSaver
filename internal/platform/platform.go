@@ -11,6 +11,7 @@
 //	OSSaver() (켜짐, 확인 여부)     시스템 화면보호기 설정 여부
 //	AutoStart, SetAutoStart         로그인 시 자동 실행
 //	SingleInstance() bool           처음 실행된 인스턴스인지
+//	Language() string               시스템 화면 언어 (예: ko-KR). 모르면 빈 값
 //	OpenURL(url) error              기본 브라우저로 열기
 //	appWindow(url) []*exec.Cmd      주소창 없는 창을 여는 명령 후보. 앞에서부터 시도
 package platform

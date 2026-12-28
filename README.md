@@ -1,3 +1,5 @@
+**한국어** | [English](docs/readme/README.en.md) | [日本語](docs/readme/README.ja.md) | [简体中文](docs/readme/README.zh-CN.md) | [繁體中文](docs/readme/README.zh-TW.md) | [Español](docs/readme/README.es.md) | [Français](docs/readme/README.fr.md) | [Deutsch](docs/readme/README.de.md) | [Italiano](docs/readme/README.it.md) | [Português (Brasil)](docs/readme/README.pt.md) | [Русский](docs/readme/README.ru.md) | [Українська](docs/readme/README.uk.md) | [Polski](docs/readme/README.pl.md) | [Nederlands](docs/readme/README.nl.md) | [Türkçe](docs/readme/README.tr.md) | [Tiếng Việt](docs/readme/README.vi.md) | [Bahasa Indonesia](docs/readme/README.id.md) | [ไทย](docs/readme/README.th.md) | [हिन्दी](docs/readme/README.hi.md) | [العربية](docs/readme/README.ar.md) | [tlhIngan Hol](docs/readme/README.tlh.md)
+
 # NoScreenSaver
 
 **일할 땐 오리가 화면을 지키고, 퇴근하면 시스템 설정대로.**
@@ -16,6 +18,8 @@
 
 - 요일마다 출퇴근과 점심시간을 다르게 정할 수 있습니다. 토요일 오전 근무처럼 점심시간이 없는 날도 됩니다.
 - 화면을 잠그면 업무시간이라도 화면 유지를 멈춥니다.
+- 21개 언어를 지원합니다. 처음에는 시스템 언어를 따르고, 근무표에서 바꿀 수 있습니다. 한국어와 영어 외의 번역은 원어민이 확인하지 않았으니 어색한 표현은 [이슈](https://github.com/Junotic/NoScreenSaver/issues)로 알려 주세요.
+- 클링온어를 고르면 스타트렉 테마가 열립니다. 한 번 열린 테마는 다른 언어에서도 쓸 수 있습니다. (비공식 팬 테마입니다)
 
 퇴근 후 모니터가 꺼지려면 시스템에 화면 끄기 시간이 정해져 있어야 합니다. Windows 11은 **설정 > 시스템 > 전원**에서 바꿀 수 있고, 지금 값은 근무표 화면에서도 볼 수 있습니다.
 

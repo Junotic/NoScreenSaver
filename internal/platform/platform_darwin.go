@@ -51,6 +51,16 @@ func SetAwake(on bool) error {
 	return nil
 }
 
+// Language는 선호 언어 목록의 첫 줄을 읽는다. 출력 모양: ( "ko-KR", "en-US" )
+func Language() string {
+	out, err := exec.Command("defaults", "read", "-g", "AppleLanguages").Output()
+	if err != nil {
+		return ""
+	}
+	first, _, _ := strings.Cut(strings.Trim(string(out), "( \r\n\t"), ",")
+	return strings.Trim(first, "\" )\r\n\t")
+}
+
 func Locked() bool { return C.locked() != 0 }
 
 func autoStartPath() string {

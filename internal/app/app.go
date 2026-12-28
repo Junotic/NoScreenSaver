@@ -7,12 +7,14 @@ import (
 	"os"
 	"os/exec"
 	"runtime"
+	"strings"
 	"time"
 
 	"fyne.io/systray"
 
 	"github.com/Junotic/NoScreenSaver/internal/art"
 	"github.com/Junotic/NoScreenSaver/internal/core"
+	"github.com/Junotic/NoScreenSaver/internal/i18n"
 	"github.com/Junotic/NoScreenSaver/internal/platform"
 )
 
@@ -25,13 +27,16 @@ type engine struct {
 	over    core.Override
 	keep    bool // 화면을 켜 두는 중
 	problem string
+	system  string // 시스템 언어
+	lang    string // 지금 쓰는 언어
+	text    i18n.Text
 	face    string // 지금 보이는 아이콘과 문구. 달라질 때만 바꾼다
 
 	status, auto, hour, holiday, settings, login, quit *systray.MenuItem
 }
 
 func Run(clock func() time.Time) {
-	e := &engine{clock: clock, set: core.Defaults()}
+	e := &engine{clock: clock, set: core.Defaults(), system: platform.Language()}
 	stop, stopped := make(chan struct{}), make(chan struct{})
 	systray.Run(func() {
 		e.menu()
@@ -46,17 +51,19 @@ func Run(clock func() time.Time) {
 }
 
 func (e *engine) menu() {
-	e.status = systray.AddMenuItem("오리 출근 준비 중", "")
+	e.reload()
+	t := i18n.Load(i18n.Pick(e.set.Lang, e.system))
+	e.status = systray.AddMenuItem(t.Starting, "")
 	e.status.Disable()
 	systray.AddSeparator()
-	e.auto = systray.AddMenuItemCheckbox("근무표대로", "", true)
-	e.hour = systray.AddMenuItemCheckbox("한 시간 특근 (화면 유지)", "", false)
-	e.holiday = systray.AddMenuItemCheckbox("오늘은 오리 휴무", "", false)
+	e.auto = systray.AddMenuItemCheckbox(t.Auto, "", true)
+	e.hour = systray.AddMenuItemCheckbox(t.Overtime, "", false)
+	e.holiday = systray.AddMenuItemCheckbox(t.Holiday, "", false)
 	systray.AddSeparator()
-	e.settings = systray.AddMenuItem("근무표 설정...", "")
-	e.login = systray.AddMenuItemCheckbox("컴퓨터를 켜면 자동 실행", "", platform.AutoStart())
+	e.settings = systray.AddMenuItem(t.Settings, "")
+	e.login = systray.AddMenuItemCheckbox(t.Login, "", platform.AutoStart())
 	systray.AddSeparator()
-	e.quit = systray.AddMenuItem("오리 퇴근시키기 (종료)", "")
+	e.quit = systray.AddMenuItem(t.Quit, "")
 }
 
 func (e *engine) loop(stop <-chan struct{}) {
@@ -100,6 +107,7 @@ func (e *engine) loop(stop <-chan struct{}) {
 // step은 매번 현재 시각으로 다시 판정한다. 그래서 절전 복귀나 시각 변경에도 저절로 맞춰진다.
 func (e *engine) step() {
 	e.reload()
+	e.translate()
 	now := e.clock()
 	phase, kind := core.PhaseAt(now, e.set), e.over.At(now)
 	if kind == core.Auto {
@@ -169,6 +177,21 @@ func (e *engine) reload() {
 	e.set = s
 }
 
+// translate는 설정 창에서 언어를 바꾸면 메뉴에도 반영한다.
+func (e *engine) translate() {
+	lang := i18n.Pick(e.set.Lang, e.system)
+	if lang == e.lang {
+		return
+	}
+	e.lang, e.text = lang, i18n.Load(lang)
+	e.auto.SetTitle(e.text.Auto)
+	e.hour.SetTitle(e.text.Overtime)
+	e.holiday.SetTitle(e.text.Holiday)
+	e.settings.SetTitle(e.text.Settings)
+	e.login.SetTitle(e.text.Login)
+	e.quit.SetTitle(e.text.Quit)
+}
+
 func (e *engine) openSettings() {
 	exe, err := os.Executable()
 	if err == nil {
@@ -182,44 +205,39 @@ func (e *engine) openSettings() {
 	}
 }
 
-// 날마다 하나씩 돌아가는 오리의 근황. 실제 동작은 뒤에 항상 따로 적는다.
-var moods = map[core.Phase][]string{
-	core.Work:     {"오리 근무 중", "오리 집중하는 중", "오리 눈 부릅뜬 중", "오리 회의하는 척하는 중", "오리 야무지게 일하는 중"},
-	core.Lunch:    {"오리 식사 중", "오리 국밥 먹는 중", "오리 메뉴 고르는 중", "오리 후식 찾는 중", "오리 식곤증과 싸우는 중"},
-	core.OffHours: {"오리 퇴근", "오리 반신욕 중", "오리 거품 목욕 중", "오리 물장구치는 중", "오리 연락 두절"},
-}
-
+// show는 오리의 근황(날마다 하나씩 돌아간다)과 실제 동작을 함께 보여 준다.
 func (e *engine) show(now time.Time, phase core.Phase, kind core.OverrideKind, policy bool) {
+	t := e.text
 	var text, action string
 	sprite, badge := art.Tub, art.None
 	until := e.over.Until
 	switch kind {
 	case core.Awake:
-		text, sprite, badge = "오리 특근 중", art.Helmet, art.Pin
+		text, sprite, badge = t.StOvertime, art.Helmet, art.Pin
 	case core.Holiday:
-		text, badge = "오리 휴무", art.Pin
+		text, badge = t.StHoliday, art.Pin
 	default:
-		m := moods[phase]
+		m := map[core.Phase][]string{core.Work: t.MoodWork, core.Lunch: t.MoodLunch, core.OffHours: t.MoodOff}[phase]
 		text = m[now.YearDay()%len(m)]
 		sprite = map[core.Phase]art.Sprite{core.Work: art.Helmet, core.Lunch: art.Spoon, core.OffHours: art.Tub}[phase]
 		until, _ = core.NextChange(now, e.set)
 	}
-	action = "시스템 설정대로"
+	action = t.ActSystem
 	if core.KeepOn(phase, kind, false, false) {
-		action = "화면 유지"
+		action = t.ActKeep
 	}
 	if !until.IsZero() {
+		at := until.Format("15:04")
 		if until.YearDay() != now.YearDay() {
-			action += fmt.Sprintf(" (%d월 %d일 %s까지)", until.Month(), until.Day(), until.Format("15:04"))
-		} else {
-			action += " (" + until.Format("15:04") + "까지)"
+			at = t.DaysShort[until.Weekday()] + " " + at
 		}
+		action += " " + strings.Replace(t.Until, "{time}", at, 1)
 	}
 	switch {
 	case policy:
-		text, action, badge = "오리 대기 중", "회사 정책이 화면보호기를 관리합니다", art.Alert
+		text, action, badge = t.StStandby, t.Policy, art.Alert
 	case e.problem != "":
-		text, action, badge = "오리 당황함", e.problem, art.Alert
+		text, action, badge = t.StProblem, t.Problem, art.Alert
 	}
 	line := text + " - " + action
 	face := fmt.Sprint(line, sprite[0], badge, kind, platform.AutoStart())
