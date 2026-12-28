@@ -1,5 +1,5 @@
 // Package ui는 설정 창이다. 기본 브라우저에 페이지를 열고, 페이지가 닫히면 끝난다.
-// 이 PC(127.0.0.1)에서만 열리며 매번 새로 만드는 열쇠가 있어야 접근할 수 있다.
+// 이 PC(localhost)에서만 열리며 매번 새로 만드는 열쇠가 있어야 접근할 수 있다.
 package ui
 
 import (
@@ -104,12 +104,17 @@ func Run(path string, open func(string) error) error {
 	if err != nil {
 		return err
 	}
+	_, port, err := net.SplitHostPort(ln.Addr().String())
+	if err != nil {
+		return err
+	}
+	host := "localhost:" + port
 	key := rand.Text()
 	var deadline atomic.Int64
 	extend := func(d time.Duration) { deadline.Store(time.Now().Add(d).Unix()) }
 	extend(3 * time.Minute)
 	// 새로고침도 bye를 보내므로 잠깐 기다린다. 다시 열리면 alive가 시간을 늘린다.
-	h := Handler(key, ln.Addr().String(), path, func() { extend(3 * time.Minute) }, func() { extend(4 * time.Second) })
+	h := Handler(key, host, path, func() { extend(3 * time.Minute) }, func() { extend(4 * time.Second) })
 	srv := &http.Server{Handler: h, ReadHeaderTimeout: 5 * time.Second}
 	go func() {
 		for time.Now().Unix() < deadline.Load() {
@@ -119,7 +124,11 @@ func Run(path string, open func(string) error) error {
 		defer cancel()
 		_ = srv.Shutdown(ctx)
 	}()
-	if err := open("http://" + ln.Addr().String() + "/?key=" + key); err != nil {
+	// 브라우저에 따라 localhost를 IPv6로 먼저 찾으므로 같은 포트를 함께 연다. IPv6가 없으면 넘어간다.
+	if ln6, err := net.Listen("tcp", "[::1]:"+port); err == nil {
+		go srv.Serve(ln6)
+	}
+	if err := open("http://" + host + "/?key=" + key); err != nil {
 		return err
 	}
 	if err := srv.Serve(ln); err != http.ErrServerClosed {
