@@ -28,8 +28,8 @@ jobs:
             name=${arch/amd64/x64}
             GOOS=windows GOARCH=$arch go build -trimpath -ldflags "-s -w -H windowsgui" -o "win-$arch/NoScreenSaver.exe" .
             GOOS=linux GOARCH=$arch go build -trimpath -ldflags "-s -w" -o "linux-$arch/noscreensaver" .
-            cp THIRD_PARTY_LICENSES.txt "win-$arch/"
-            cp THIRD_PARTY_LICENSES.txt "linux-$arch/"
+            cp LICENSE THIRD_PARTY_LICENSES.txt "win-$arch/"
+            cp LICENSE THIRD_PARTY_LICENSES.txt "linux-$arch/"
             (cd "win-$arch" && zip -q "../out/NoScreenSaver-windows-$name.zip" *)
             tar -C "linux-$arch" -czf "out/NoScreenSaver-linux-$name.tar.gz" .
           done
@@ -57,7 +57,7 @@ jobs:
           sed "s/VERSION/${GITHUB_REF_NAME#v}/" packaging/macos/Info.plist > "$app/Info.plist"
           for s in 16 32 128 256; do sips -z $s $s docs/icon.png --out "icon.iconset/icon_${s}x${s}.png" >/dev/null; done
           iconutil -c icns icon.iconset -o "$app/Resources/icon.icns"
-          cp THIRD_PARTY_LICENSES.txt "$app/Resources/"
+          cp LICENSE THIRD_PARTY_LICENSES.txt "$app/Resources/"
           codesign --force --sign - NoScreenSaver.app
           codesign --verify --strict NoScreenSaver.app
           "$app/MacOS/noscreensaver" --selftest

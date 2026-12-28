@@ -29,7 +29,7 @@ jobs:
       - run: go build -trimpath -ldflags "-s -w ${{ matrix.ld }}" -o "dist/${{ matrix.out }}" .
         env:
           CGO_ENABLED: ${{ matrix.cgo || '1' }}
-      - run: cp THIRD_PARTY_LICENSES.txt dist/
+      - run: cp LICENSE THIRD_PARTY_LICENSES.txt dist/
       - name: 실행 확인 (Linux)
         if: runner.os == 'Linux'
         run: |

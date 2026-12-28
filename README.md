@@ -85,4 +85,8 @@ go build -trimpath -ldflags "-s -w" -o dist/noscreensaver .
 go test ./...
 ```
 
+## 라이선스
+
+[MIT 라이선스](LICENSE)입니다. 저작권 표시와 라이선스 문구를 남기면 누구나 자유롭게 쓰고, 고치고, 배포할 수 있습니다.
+
 사용한 오픈소스의 사용 조건은 [THIRD_PARTY_LICENSES.txt](THIRD_PARTY_LICENSES.txt)에 있습니다.
